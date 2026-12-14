@@ -264,14 +264,19 @@ a {
   right: 0;
   height: 3px;
   background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  z-index: 1;
 }
 .timer-progress-fill {
   height: 100%;
   background: var(--accent);
   transition: width 0.25s linear;
+  pointer-events: none;
 }
 
 .timer-row {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -911,6 +916,64 @@ a {
 }
 .dot-orange { background: var(--accent); }
 .dot-sky { background: var(--sky); }
+.dot-green { background: var(--green); }
+
+/* Segmented toggle (8/12 weeks) & Per-Muscle Trend helpers */
+.seg-toggle {
+  display: inline-flex;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 8px;
+  padding: 5px 10px;
+  min-height: 30px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.seg-btn.active {
+  background: var(--accent);
+  color: #111;
+}
+
+.trend-muscle-chips {
+  margin-bottom: 10px;
+}
+.trend-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.trend-stat-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.trend-stat-pill.green {
+  background: var(--green-soft);
+  color: #4ADE80;
+}
+
+/* Language Switcher */
+.lang-toggle-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.lang-btn {
+  min-height: 44px;
+}
 
 .select-full {
   width: 100%;

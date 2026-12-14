@@ -49,6 +49,7 @@ export function defaultSettings(userId = DEFAULT_USER_ID) {
     defaultRestSeconds: 90,
     restTimerSound: true,
     restTimerVibrate: true,
+    language: 'zh-Hant',
     updatedAt: new Date().toISOString()
   };
 }
@@ -370,7 +371,8 @@ class StorageRepository {
       await this.saveSettings({
         defaultRestSeconds: Number(payload.settings.defaultRestSeconds) || 90,
         restTimerSound: payload.settings.restTimerSound !== false,
-        restTimerVibrate: payload.settings.restTimerVibrate !== false
+        restTimerVibrate: payload.settings.restTimerVibrate !== false,
+        language: payload.settings.language === 'en' ? 'en' : 'zh-Hant'
       }, userId);
     }
 

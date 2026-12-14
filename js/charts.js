@@ -2,6 +2,9 @@
  * Zero-dependency responsive SVG charts (100% offline, retina-crisp, mobile portrait friendly)
  */
 
+import { RECOMMENDED_MIN_SETS, RECOMMENDED_MAX_SETS } from './analytics.js';
+import { t } from './i18n.js';
+
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -14,7 +17,7 @@ function escapeHtml(str) {
  */
 export function renderTonnageBarChart(series, activeWeekStart) {
   if (!series || !series.length) {
-    return '<div class="chart-empty">暫未有訓練數據</div>';
+    return `<div class="chart-empty">${escapeHtml(t('chartEmpty'))}</div>`;
   }
 
   const W = 340;
@@ -48,9 +51,114 @@ export function renderTonnageBarChart(series, activeWeekStart) {
   });
 
   return `
-    <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="每週總噸位趨勢圖">
+    <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="${escapeHtml(t('recentTonnageTitle'))}">
       <line x1="${padL}" y1="${padT + chartH}" x2="${W - padR}" y2="${padT + chartH}" stroke="#2A2A32" stroke-width="1"/>
       ${barsSvg}
+    </svg>
+  `;
+}
+
+/**
+ * Render per-muscle weekly effective sets (RIR 0-3) trend chart (8 or 12 weeks)
+ * with shaded 12-20 sets recommended target band.
+ */
+export function renderMuscleVolumeTrendChart(series, activeWeekStart) {
+  if (!series || !series.length) {
+    return `<div class="chart-empty">${escapeHtml(t('chartEmpty'))}</div>`;
+  }
+
+  const W = 340;
+  const H = 196;
+  const padL = 30;
+  const padR = 12;
+  const padT = 20;
+  const padB = 28;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
+
+  const peak = Math.max(...series.map((p) => p.effectiveSets), 0);
+  const maxY = Math.max(24, Math.ceil((peak + 2) / 4) * 4);
+
+  const getX = (idx) => {
+    if (series.length === 1) return padL + chartW / 2;
+    return padL + (idx / (series.length - 1)) * chartW;
+  };
+  const getY = (val) => padT + chartH - (val / maxY) * chartH;
+
+  // Target band (12 - 20 sets)
+  const yTop20 = getY(RECOMMENDED_MAX_SETS);
+  const yBot12 = getY(RECOMMENDED_MIN_SETS);
+  const bandH = Math.max(1, yBot12 - yTop20);
+
+  // Reference Y ticks
+  const yTicks = [0, RECOMMENDED_MIN_SETS, RECOMMENDED_MAX_SETS];
+  if (maxY > RECOMMENDED_MAX_SETS) yTicks.push(maxY);
+
+  let gridSvg = '';
+  for (const tk of yTicks) {
+    const y = getY(tk);
+    const isBandEdge = tk === RECOMMENDED_MIN_SETS || tk === RECOMMENDED_MAX_SETS;
+    gridSvg += `
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}"
+        stroke="${isBandEdge ? 'rgba(74, 222, 128, 0.55)' : '#24242C'}"
+        stroke-dasharray="${isBandEdge ? '4 3' : (tk === 0 ? '' : '2 3')}"
+        stroke-width="1"/>
+      <text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5"
+        font-weight="${isBandEdge ? '700' : '400'}"
+        fill="${isBandEdge ? '#4ADE80' : '#71717A'}">${tk}</text>
+    `;
+  }
+
+  // Line path
+  const linePath = series
+    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${getX(idx).toFixed(1)} ${getY(p.effectiveSets).toFixed(1)}`)
+    .join(' ');
+
+  // Dots + labels
+  let dotsSvg = '';
+  let xLabelsSvg = '';
+  const showEvery = series.length > 8 ? 2 : 1;
+
+  series.forEach((pt, idx) => {
+    const x = getX(idx);
+    const y = getY(pt.effectiveSets);
+    const isActive = pt.weekStart === activeWeekStart;
+
+    let dotFill = '#52525E';
+    if (pt.status === 'optimal') dotFill = '#22C55E';
+    else if (pt.status === 'low') dotFill = '#EAB308';
+    else if (pt.status === 'high') dotFill = '#F97316';
+
+    dotsSvg += `
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isActive ? '4.8' : '3.6'}"
+        fill="${dotFill}" stroke="${isActive ? '#FFFFFF' : '#151519'}" stroke-width="${isActive ? '1.8' : '1.4'}"/>
+    `;
+
+    if (pt.effectiveSets > 0 || isActive) {
+      const textY = Math.max(padT - 5, y - 8);
+      dotsSvg += `
+        <text x="${x.toFixed(1)}" y="${textY.toFixed(1)}" text-anchor="middle"
+          font-size="9.5" font-weight="${isActive ? '800' : '600'}"
+          fill="${isActive ? '#FFFFFF' : '#D4D4D8'}">${pt.effectiveSets}</text>
+      `;
+    }
+
+    if (idx % showEvery === 0 || idx === series.length - 1) {
+      xLabelsSvg += `
+        <text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle"
+          font-size="9" font-weight="${isActive ? '700' : '400'}"
+          fill="${isActive ? '#FFFFFF' : '#71717A'}">${escapeHtml(pt.label)}</text>
+      `;
+    }
+  });
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="${escapeHtml(t('muscleTrendTitle'))}">
+      <rect x="${padL}" y="${yTop20.toFixed(1)}" width="${chartW}" height="${bandH.toFixed(1)}" fill="rgba(34, 197, 94, 0.14)"/>
+      ${gridSvg}
+      ${series.length > 1 ? `<path d="${linePath}" fill="none" stroke="#F97316" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      ${dotsSvg}
+      ${xLabelsSvg}
     </svg>
   `;
 }
@@ -60,7 +168,7 @@ export function renderTonnageBarChart(series, activeWeekStart) {
  */
 export function renderExerciseLineChart(points) {
   if (!points || points.length === 0) {
-    return '<div class="chart-empty">呢個動作暫未有記錄</div>';
+    return `<div class="chart-empty">${escapeHtml(t('chartNoExerciseData'))}</div>`;
   }
 
   const W = 340;
@@ -85,14 +193,13 @@ export function renderExerciseLineChart(points) {
   };
   const getY = (val) => padT + chartH - ((val - minVal) / range) * chartH;
 
-  // Grid lines (3 horizontal levels)
   const ticks = [minVal, Math.round((minVal + maxVal) / 2), maxVal];
   let gridSvg = '';
-  for (const t of ticks) {
-    const y = getY(t);
+  for (const tk of ticks) {
+    const y = getY(tk);
     gridSvg += `
       <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#24242C" stroke-dasharray="3 3" stroke-width="1"/>
-      <text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#71717A">${t}</text>
+      <text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#71717A">${tk}</text>
     `;
   }
 
@@ -103,7 +210,6 @@ export function renderExerciseLineChart(points) {
   const path1RM = buildPath('best1RM');
   const pathWeight = buildPath('maxWeight');
 
-  // X-axis date labels (at most 5 evenly spaced)
   const labelIndices = new Set([0, points.length - 1]);
   if (points.length >= 3) labelIndices.add(Math.floor((points.length - 1) / 2));
   if (points.length >= 6) {
@@ -128,7 +234,7 @@ export function renderExerciseLineChart(points) {
   });
 
   return `
-    <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="動作最高重量與估算1RM進步曲線">
+    <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="${escapeHtml(t('progressionTitle'))}">
       ${gridSvg}
       ${points.length > 1 ? `<path d="${path1RM}" fill="none" stroke="#F97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
       ${points.length > 1 ? `<path d="${pathWeight}" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3"/>` : ''}

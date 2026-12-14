@@ -1,14 +1,15 @@
 /**
- * 歷史 (History) View
+ * 歷史 / Workout History View
  * - View all past workouts newest-first
  * - Expand to inspect every exercise and set (weight, reps, RIR)
- * - Edit workout (opens in 今日訓練 view for full editing)
+ * - Edit workout (opens in Today view for full editing)
  * - Delete workout with explicit confirmation dialog
  */
 
 import { db } from '../db.js';
 import { getMuscleLabel, getExerciseDisplayName } from '../exercises.js';
 import { calcWorkoutSummary, isEffectiveSet, resolveEntryExercise } from '../analytics.js';
+import { t } from '../i18n.js';
 import {
   escapeHtml,
   formatDateCantonese,
@@ -30,15 +31,16 @@ export function createHistoryView(app) {
       ? `
         <div class="empty-state card">
           <div class="empty-icon">📋</div>
-          <h2 class="empty-title">暫時未有訓練歷史</h2>
-          <p class="empty-desc">返去「今日訓練」記返一課，呢度就會整理好你每次操過嘅紀錄。</p>
-          <button type="button" class="btn btn-primary" data-action="go-today">去記錄訓練</button>
+          <h2 class="empty-title">${escapeHtml(t('historyEmptyTitle'))}</h2>
+          <p class="empty-desc">${escapeHtml(t('historyEmptyDesc'))}</p>
+          <button type="button" class="btn btn-primary" data-action="go-today">${escapeHtml(t('goLogWorkout'))}</button>
         </div>
       `
       : workouts.map((w) => {
           const sum = calcWorkoutSummary(w);
           const isOpen = expandedIds.has(w.id);
-          const musclesHtml = sum.muscles
+          const uniqueMuscles = Array.from(new Set(sum.muscles || []));
+          const musclesHtml = uniqueMuscles
             .map((k) => `<span class="muscle-tag">${escapeHtml(getMuscleLabel(k))}</span>`)
             .join('');
 
@@ -57,9 +59,9 @@ export function createHistoryView(app) {
                           const pending = s.completed === false;
                           return `
                             <div class="history-set-line ${pending ? 'pending' : ''}">
-                              <span class="h-set-idx">第 ${idx + 1} 組</span>
-                              <span class="h-set-val">${s.weight} kg × ${s.reps} 次</span>
-                              <span class="h-set-rir ${eff ? 'eff' : ''}">RIR ${s.rir}${pending ? '（未完成）' : ''}</span>
+                              <span class="h-set-idx">${escapeHtml(t('setNumber', idx + 1))}</span>
+                              <span class="h-set-val">${escapeHtml(t('setValFmt', s.weight, s.reps))}</span>
+                              <span class="h-set-rir ${eff ? 'eff' : ''}">RIR ${s.rir}${pending ? escapeHtml(t('setPendingTag')) : ''}</span>
                             </div>
                           `;
                         }).join('')}
@@ -70,10 +72,10 @@ export function createHistoryView(app) {
 
                 <div class="history-card-actions">
                   <button type="button" class="btn btn-secondary" data-action="edit-workout" data-workout-id="${escapeHtml(w.id)}" data-date="${escapeHtml(w.date)}">
-                    ✏️ 編輯呢課
+                    ${escapeHtml(t('editWorkoutBtn'))}
                   </button>
                   <button type="button" class="btn btn-danger-outline" data-action="delete-workout" data-workout-id="${escapeHtml(w.id)}" data-date="${escapeHtml(w.date)}">
-                    🗑 刪除
+                    ${escapeHtml(t('deleteWorkoutBtn'))}
                   </button>
                 </div>
               </div>
@@ -87,11 +89,11 @@ export function createHistoryView(app) {
                   <div class="history-date">${escapeHtml(formatDateCantonese(w.date))}</div>
                   <span class="history-chevron">${isOpen ? '▴' : '▾'}</span>
                 </div>
-                <div class="history-muscles">${musclesHtml || '<span class="equip-tag">未分類</span>'}</div>
+                <div class="history-muscles">${musclesHtml || `<span class="equip-tag">${escapeHtml(t('uncategorized'))}</span>`}</div>
                 <div class="history-stats-row">
-                  <span>${sum.exerciseCount} 個動作</span>
-                  <span>有效組 <strong>${sum.effectiveSets}</strong></span>
-                  <span>總噸位 <strong>${formatNumber(sum.tonnage)} kg</strong></span>
+                  <span>${escapeHtml(t('histExCount', sum.exerciseCount))}</span>
+                  <span>${t('histEffSets', sum.effectiveSets)}</span>
+                  <span>${t('histTonnage', formatNumber(sum.tonnage))}</span>
                 </div>
               </button>
               ${detailHtml}
@@ -102,8 +104,8 @@ export function createHistoryView(app) {
     containerEl.innerHTML = `
       <section class="view-history">
         <header class="page-header">
-          <h1 class="page-title">歷史紀錄</h1>
-          <p class="page-subtitle">共 ${workouts.length} 課訓練 · 撳開可以睇詳細、編輯或者刪除</p>
+          <h1 class="page-title">${escapeHtml(t('historyTitle'))}</h1>
+          <p class="page-subtitle">${escapeHtml(t('historySubtitle', workouts.length))}</p>
         </header>
 
         <div class="history-list">
@@ -120,7 +122,6 @@ export function createHistoryView(app) {
     const { signal } = abortCtrl;
 
     await app.refreshWorkoutsCache();
-    // Auto-expand the most recent workout for convenience
     if (app.state.workouts.length > 0 && expandedIds.size === 0) {
       expandedIds.add(app.state.workouts[0].id);
     }
@@ -156,10 +157,10 @@ export function createHistoryView(app) {
         const id = btn.dataset.workoutId;
         const dateLabel = formatDateCantonese(btn.dataset.date);
         const confirmed = await showConfirmDialog({
-          title: '確定刪除呢課訓練？',
-          message: `你將會永久刪除「${dateLabel}」嘅所有動作同組數紀錄，刪咗之後唔可以復原。`,
-          confirmText: '確定刪除',
-          cancelText: '唔刪住',
+          title: t('delWorkoutTitle'),
+          message: t('delWorkoutMsg', dateLabel),
+          confirmText: t('delWorkoutConfirm'),
+          cancelText: t('delWorkoutCancel'),
           danger: true
         });
         if (!confirmed) return;
@@ -168,7 +169,7 @@ export function createHistoryView(app) {
         expandedIds.delete(id);
         await app.refreshWorkoutsCache();
         render();
-        showToast('已刪除該課訓練', 'info');
+        showToast(t('deletedWorkoutToast'), 'info');
       }
     }, { signal });
   }

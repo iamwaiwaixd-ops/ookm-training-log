@@ -3,11 +3,13 @@
  * - Effective sets: completed sets with reps > 0 and RIR 0..3
  * - Recommended weekly effective sets range: 12-20 sets per muscle group
  * - Weekly tonnage: sum(weight * reps)
+ * - Per-muscle 8/12-week effective-set trend (identical calculation)
  * - Exercise progression: max weight & estimated 1RM via Epley formula
  * - Monthly calendar mapping
  */
 
-import { MUSCLE_GROUPS, exerciseLibrary, getExerciseDisplayName } from './exercises.js';
+import { MUSCLE_GROUPS, exerciseLibrary, getExerciseDisplayName, getMuscleLabel } from './exercises.js';
+import { t } from './i18n.js';
 
 export const RECOMMENDED_MIN_SETS = 12;
 export const RECOMMENDED_MAX_SETS = 20;
@@ -32,9 +34,6 @@ export function isEffectiveSet(set) {
   return Number.isFinite(rir) && rir >= 0 && rir <= 3;
 }
 
-/**
- * Parse YYYY-MM-DD as local midnight Date
- */
 export function parseLocalDate(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(y, (m || 1) - 1, d || 1);
@@ -47,12 +46,9 @@ export function formatLocalDate(dateObj) {
   return `${y}-${m}-${d}`;
 }
 
-/**
- * Get Monday (start of week) YYYY-MM-DD for any dateStr (ISO week Monday-Sunday)
- */
 export function getWeekStartStr(dateStr) {
   const d = parseLocalDate(dateStr);
-  const day = d.getDay(); // 0=Sun, 1=Mon, ...
+  const day = d.getDay();
   const diff = day === 0 ? -6 : 1 - day;
   d.setDate(d.getDate() + diff);
   return formatLocalDate(d);
@@ -74,9 +70,6 @@ export function resolveEntryExercise(entry) {
   return exerciseLibrary.getById(entry.exerciseId, entry.exerciseSnapshot);
 }
 
-/**
- * Compute stats for a single workout
- */
 export function calcWorkoutSummary(workout) {
   let totalSets = 0;
   let completedSets = 0;
@@ -113,10 +106,6 @@ export function calcWorkoutSummary(workout) {
   };
 }
 
-/**
- * Weekly volume breakdown per muscle group (effective sets, RIR 0-3)
- * and total weekly tonnage.
- */
 export function calcWeeklyAnalytics(workouts, weekStartStr) {
   const weekEndStr = getWeekEndStr(weekStartStr);
   const inWeek = workouts.filter((w) => w.date >= weekStartStr && w.date <= weekEndStr);
@@ -130,7 +119,7 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
   for (const w of inWeek) {
     for (const entry of w.entries || []) {
       const ex = resolveEntryExercise(entry);
-      const primaryMuscles = ex?.primaryMuscles || [];
+      const primaryMuscles = Array.from(new Set(ex?.primaryMuscles || []));
 
       for (const s of entry.sets || []) {
         if (s.completed === false) continue;
@@ -144,7 +133,6 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
         const effective = isEffectiveSet(s);
         if (effective) totalEffectiveSets++;
 
-        // Credit each primary muscle group of the exercise
         for (const m of primaryMuscles) {
           if (muscleCompletedSets[m] !== undefined) {
             muscleCompletedSets[m] += 1;
@@ -158,20 +146,20 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
   const perMuscle = MUSCLE_GROUPS.map((m) => {
     const sets = muscleEffectiveSets[m.key];
     let status = 'none';
-    let statusLabel = '未練';
+    let statusLabel = t('statusNone');
     if (sets > 0 && sets < RECOMMENDED_MIN_SETS) {
       status = 'low';
-      statusLabel = '偏低 (<12)';
+      statusLabel = t('statusLow');
     } else if (sets >= RECOMMENDED_MIN_SETS && sets <= RECOMMENDED_MAX_SETS) {
       status = 'optimal';
-      statusLabel = '理想 (12-20)';
+      statusLabel = t('statusOptimal');
     } else if (sets > RECOMMENDED_MAX_SETS) {
       status = 'high';
-      statusLabel = '偏高 (>20)';
+      statusLabel = t('statusHigh');
     }
     return {
       key: m.key,
-      label: m.label,
+      label: getMuscleLabel(m.key),
       effectiveSets: sets,
       completedSets: muscleCompletedSets[m.key],
       status,
@@ -190,9 +178,6 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
   };
 }
 
-/**
- * Last N weeks tonnage series ending on anchorWeekStart
- */
 export function calcWeeklyTonnageTrend(workouts, anchorWeekStart, weeksCount = 8) {
   const series = [];
   for (let i = weeksCount - 1; i >= 0; i--) {
@@ -211,8 +196,41 @@ export function calcWeeklyTonnageTrend(workouts, anchorWeekStart, weeksCount = 8
 }
 
 /**
- * List all exercises the user has logged at least once, sorted by most recently trained
+ * Per-muscle weekly effective-set trend over N weeks (8 or 12 weeks).
+ * Uses the exact same calcWeeklyAnalytics() effective-set rule (RIR 0-3, primary muscle).
  */
+export function calcMuscleWeeklyTrend(workouts, muscleKey, anchorWeekStart, weeksCount = 8) {
+  const series = [];
+  let sum = 0;
+  let inRangeCount = 0;
+
+  for (let i = weeksCount - 1; i >= 0; i--) {
+    const ws = shiftWeek(anchorWeekStart, -i);
+    const stats = calcWeeklyAnalytics(workouts, ws);
+    const row = stats.perMuscle.find((m) => m.key === muscleKey);
+    const sets = row ? row.effectiveSets : 0;
+    const status = row ? row.status : 'none';
+    sum += sets;
+    if (sets >= RECOMMENDED_MIN_SETS && sets <= RECOMMENDED_MAX_SETS) {
+      inRangeCount++;
+    }
+    series.push({
+      weekStart: ws,
+      label: `${ws.slice(5, 7)}/${ws.slice(8, 10)}`,
+      effectiveSets: sets,
+      status
+    });
+  }
+
+  return {
+    muscleKey,
+    weeksCount,
+    series,
+    avgSets: Math.round((sum / Math.max(1, weeksCount)) * 10) / 10,
+    inRangeCount
+  };
+}
+
 export function getLoggedExercises(workouts) {
   const map = new Map();
   for (const w of workouts) {
@@ -240,10 +258,6 @@ export function getLoggedExercises(workouts) {
   return Array.from(map.values()).sort((a, b) => b.lastDate.localeCompare(a.lastDate));
 }
 
-/**
- * Per-exercise progression points (sorted oldest -> newest by date):
- * maxWeight, best1RM (Epley), totalVolume
- */
 export function calcExerciseProgression(workouts, exerciseId) {
   const byDate = new Map();
 
@@ -282,9 +296,6 @@ export function calcExerciseProgression(workouts, exerciseId) {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/**
- * Monthly calendar map: dateStr -> { workouts, muscles, effectiveSets, tonnage }
- */
 export function buildCalendarMonthMap(workouts, year, monthIndex0) {
   const prefix = `${year}-${String(monthIndex0 + 1).padStart(2, '0')}-`;
   const dayMap = new Map();
@@ -348,7 +359,7 @@ export function generateWorkoutsCSV(workouts) {
       const ex = resolveEntryExercise(entry);
       const zh = ex?.nameZh || '';
       const en = ex?.nameEn || '';
-      const muscles = (ex?.primaryMuscles || [])
+      const muscles = Array.from(new Set(ex?.primaryMuscles || []))
         .map((k) => MUSCLE_GROUPS.find((m) => m.key === k)?.label || k)
         .join('/');
 
@@ -380,6 +391,5 @@ export function generateWorkoutsCSV(workouts) {
     }
   }
 
-  // UTF-8 BOM ensures Excel opens Traditional Chinese cleanly
   return '\uFEFF' + rows.join('\r\n');
 }

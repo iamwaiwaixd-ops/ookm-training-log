@@ -1,11 +1,13 @@
 /**
- * 今日訓練 (Today's Workout) View
+ * 今日訓練 / Today's Workout View
  * - Date selector (pick any date, jump back to today)
  * - Quick-logging exercise cards (weight kg, reps, RIR 0-5)
- * - One-tap "複製上一組一撳完成" + automatic rest timer
- * - Sticky rest timer bar (default 90s, adjustable)
- * - Fast offline Exercise Picker (wger 940+ exercises + Traditional Chinese + custom)
- * - Custom Exercise creation modal (10 muscle groups)
+ * - One-tap Copy Prev & Complete + automatic rest timer
+ * - Sticky rest timer bar:
+ *   * Updates clock & progress in-place during countdown (never destroys buttons mid-tap!)
+ *   * Preset buttons apply to THIS rest only (never overwrite saved default)
+ *   * Unlocks Web Audio synchronously inside click gesture
+ * - Fast offline Exercise Picker + Custom Exercise creation modal
  */
 
 import { db, generateId, getTodayDateStr } from '../db.js';
@@ -13,10 +15,12 @@ import {
   MUSCLE_GROUPS,
   exerciseLibrary,
   getMuscleLabel,
-  getExerciseDisplayName
+  getExerciseDisplayName,
+  getExerciseSecondaryName
 } from '../exercises.js';
 import { calcWorkoutSummary, resolveEntryExercise } from '../analytics.js';
 import { restTimer, formatSeconds } from '../timer.js';
+import { getLang, t } from '../i18n.js';
 import {
   escapeHtml,
   formatDateCantonese,
@@ -28,7 +32,7 @@ import {
 
 const RIR_OPTIONS = [0, 1, 2, 3, 4, 5];
 const QUICK_REST_PRESETS = [60, 90, 120, 180];
-const CUSTOM_EQUIP_PRESETS = ['槓鈴', '啞鈴', '機械', '滑輪機', '徒手', '壺鈴'];
+const CUSTOM_EQUIP_KEYS = ['Barbell', 'Dumbbell', '機械', 'Cable machine', 'none (bodyweight exercise)', 'Kettlebell'];
 
 export function createTodayView(app) {
   let activeDate = getTodayDateStr();
@@ -37,6 +41,7 @@ export function createTodayView(app) {
   let unsubscribeTimer = null;
   let containerEl = null;
   let saveDebounce = null;
+  let renderedTimerSignature = '';
 
   async function loadWorkoutForDate(dateStr, specificWorkoutId = null) {
     activeDate = dateStr || getTodayDateStr();
@@ -87,7 +92,6 @@ export function createTodayView(app) {
         if (entry.exerciseId !== exerciseId) continue;
         const done = (entry.sets || []).filter((s) => s.completed !== false && (Number(s.reps) || 0) > 0);
         if (done.length) {
-          // Pick heaviest set (or highest weight then reps)
           const best = [...done].sort((a, b) => (b.weight - a.weight) || (b.reps - a.reps))[0];
           return { date: w.date, weight: best.weight, reps: best.reps, rir: best.rir };
         }
@@ -96,38 +100,55 @@ export function createTodayView(app) {
     return null;
   }
 
+  /**
+   * Renders rest timer bar without destroying DOM on every 250ms tick.
+   * This guarantees the Skip / -15s / +15s buttons stay reliably clickable at all times.
+   */
   function renderTimerBar(state) {
     const bar = containerEl?.querySelector('#rest-timer-bar');
     if (!bar) return;
 
+    const mode = state.running ? 'running' : (state.finished ? 'finished' : 'idle');
     const pct = Math.round(state.progress * 100);
-    if (state.running) {
+    const sig = `${mode}:${getLang()}:${mode === 'idle' ? state.defaultDurationSec : ''}`;
+
+    if (mode === 'running' && renderedTimerSignature === sig) {
+      const clockEl = bar.querySelector('.timer-clock');
+      const fillEl = bar.querySelector('.timer-progress-fill');
+      if (clockEl) clockEl.textContent = formatSeconds(state.remainingSec);
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      return;
+    }
+
+    renderedTimerSignature = sig;
+
+    if (mode === 'running') {
       bar.className = 'timer-bar timer-running';
       bar.innerHTML = `
-        <div class="timer-progress-track"><div class="timer-progress-fill" style="width:${pct}%"></div></div>
+        <div class="timer-progress-track" aria-hidden="true"><div class="timer-progress-fill" style="width:${pct}%"></div></div>
         <div class="timer-row">
           <div class="timer-info">
-            <span class="timer-badge">抖緊</span>
+            <span class="timer-badge">${escapeHtml(t('restingBadge'))}</span>
             <span class="timer-clock">${formatSeconds(state.remainingSec)}</span>
           </div>
           <div class="timer-controls">
             <button type="button" class="btn-timer-ctrl" data-timer-action="minus15">-15s</button>
             <button type="button" class="btn-timer-ctrl" data-timer-action="plus15">+15s</button>
-            <button type="button" class="btn-timer-ctrl btn-timer-stop" data-timer-action="stop">跳過</button>
+            <button type="button" class="btn-timer-ctrl btn-timer-stop" data-timer-action="stop">${escapeHtml(t('skipRest'))}</button>
           </div>
         </div>
       `;
-    } else if (state.finished) {
+    } else if (mode === 'finished') {
       bar.className = 'timer-bar timer-finished';
       bar.innerHTML = `
         <div class="timer-row">
           <div class="timer-info">
-            <span class="timer-badge timer-badge-done">夠鐘！</span>
-            <span class="timer-done-text">開下一組啦！</span>
+            <span class="timer-badge timer-badge-done">${escapeHtml(t('timesUpBadge'))}</span>
+            <span class="timer-done-text">${escapeHtml(t('timesUpText'))}</span>
           </div>
           <div class="timer-controls">
-            <button type="button" class="btn-timer-ctrl btn-timer-primary" data-timer-action="start">再計</button>
-            <button type="button" class="btn-timer-ctrl" data-timer-action="stop">收起</button>
+            <button type="button" class="btn-timer-ctrl btn-timer-primary" data-timer-action="start">${escapeHtml(t('restartTimer'))}</button>
+            <button type="button" class="btn-timer-ctrl" data-timer-action="stop">${escapeHtml(t('dismissTimer'))}</button>
           </div>
         </div>
       `;
@@ -137,11 +158,11 @@ export function createTodayView(app) {
         <div class="timer-row">
           <button type="button" class="timer-start-pill" data-timer-action="start">
             <span class="timer-icon">⏱</span>
-            <span>休息計時 <strong>${formatSeconds(state.durationSec)}</strong></span>
+            <span>${escapeHtml(t('restTimerLabel'))} <strong>${formatSeconds(state.defaultDurationSec)}</strong></span>
           </button>
           <div class="timer-presets">
             ${QUICK_REST_PRESETS.map((sec) => `
-              <button type="button" class="timer-preset-btn ${state.durationSec === sec ? 'active' : ''}" data-timer-preset="${sec}">${sec}s</button>
+              <button type="button" class="timer-preset-btn ${state.defaultDurationSec === sec ? 'active' : ''}" data-timer-preset="${sec}">${sec}s</button>
             `).join('')}
           </div>
         </div>
@@ -156,15 +177,15 @@ export function createTodayView(app) {
     el.innerHTML = `
       <div class="summary-chip">
         <span class="summary-val">${sum.exerciseCount}</span>
-        <span class="summary-lbl">個動作</span>
+        <span class="summary-lbl">${escapeHtml(t('exercisesCountLbl'))}</span>
       </div>
       <div class="summary-chip">
         <span class="summary-val accent">${sum.effectiveSets}</span>
-        <span class="summary-lbl">有效組 (RIR 0-3)</span>
+        <span class="summary-lbl">${escapeHtml(t('effectiveSetsLbl'))}</span>
       </div>
       <div class="summary-chip">
         <span class="summary-val">${formatNumber(sum.tonnage)}</span>
-        <span class="summary-lbl">總噸位 kg</span>
+        <span class="summary-lbl">${escapeHtml(t('tonnageKgLbl'))}</span>
       </div>
     `;
   }
@@ -172,8 +193,9 @@ export function createTodayView(app) {
   function renderEntryCard(entry, entryIdx) {
     const ex = resolveEntryExercise(entry);
     const displayName = getExerciseDisplayName(ex);
-    const showSubEn = ex?.nameZh && ex?.nameEn && ex.nameZh !== ex.nameEn;
-    const muscles = (ex?.primaryMuscles || []).map((k) => `<span class="muscle-tag">${escapeHtml(getMuscleLabel(k))}</span>`).join('');
+    const subName = getExerciseSecondaryName(ex);
+    const uniquePrimary = Array.from(new Set(ex?.primaryMuscles || []));
+    const muscles = uniquePrimary.map((k) => `<span class="muscle-tag">${escapeHtml(getMuscleLabel(k))}</span>`).join('');
     const equip = exerciseLibrary.formatEquipment(ex?.equipment);
     const lastBest = findLastSessionBestSet(entry.exerciseId);
     const hasSets = entry.sets.length > 0;
@@ -194,7 +216,7 @@ export function createTodayView(app) {
             data-field="weight"
             value="${s.weight === '' ? '' : s.weight}"
             placeholder="kg"
-            aria-label="第${sIdx + 1}組重量"
+            aria-label="${escapeHtml(t('setWeightAria', sIdx + 1))}"
           />
           <input
             type="number"
@@ -205,24 +227,24 @@ export function createTodayView(app) {
             class="set-input"
             data-field="reps"
             value="${s.reps === '' ? '' : s.reps}"
-            placeholder="次"
-            aria-label="第${sIdx + 1}組次數"
+            placeholder="${getLang() === 'en' ? 'reps' : '次'}"
+            aria-label="${escapeHtml(t('setRepsAria', sIdx + 1))}"
           />
-          <select class="set-rir-select ${isEff ? 'rir-eff' : 'rir-warmup'}" data-field="rir" aria-label="第${sIdx + 1}組 RIR">
+          <select class="set-rir-select ${isEff ? 'rir-eff' : 'rir-warmup'}" data-field="rir" aria-label="${escapeHtml(t('setRirAria', sIdx + 1))}">
             ${RIR_OPTIONS.map((r) => `<option value="${r}" ${Number(s.rir) === r ? 'selected' : ''}>${r}</option>`).join('')}
           </select>
           <button
             type="button"
             class="btn-set-check ${isDone ? 'checked' : ''}"
             data-action="toggle-set"
-            aria-label="${isDone ? '取消完成' : '標記完成'}"
-            title="${isDone ? '已完成' : '一撳完成'}"
+            aria-label="${escapeHtml(isDone ? t('unmarkDoneAria') : t('markDoneAria'))}"
+            title="${escapeHtml(isDone ? t('doneTitle') : t('oneTapDoneTitle'))}"
           >✓</button>
           <button
             type="button"
             class="btn-set-del"
             data-action="delete-set"
-            aria-label="刪除此組"
+            aria-label="${escapeHtml(t('deleteSetAria'))}"
           >×</button>
         </div>
       `;
@@ -233,41 +255,41 @@ export function createTodayView(app) {
         <div class="exercise-card-head">
           <div class="exercise-title-wrap">
             <h2 class="exercise-title">${escapeHtml(displayName)}</h2>
-            ${showSubEn ? `<div class="exercise-sub-en">${escapeHtml(ex.nameEn)}</div>` : ''}
+            ${subName ? `<div class="exercise-sub-en">${escapeHtml(subName)}</div>` : ''}
             <div class="exercise-meta">
               ${muscles}
               <span class="equip-tag">${escapeHtml(equip)}</span>
             </div>
-            ${lastBest ? `<div class="last-session-hint">上次參考：${lastBest.weight}kg × ${lastBest.reps}（RIR ${lastBest.rir}）</div>` : ''}
+            ${lastBest ? `<div class="last-session-hint">${escapeHtml(t('lastRef', lastBest.weight, lastBest.reps, lastBest.rir))}</div>` : ''}
           </div>
-          <button type="button" class="btn-icon-ghost" data-action="remove-entry" data-entry-idx="${entryIdx}" aria-label="移除動作" title="移除動作">✕</button>
+          <button type="button" class="btn-icon-ghost" data-action="remove-entry" data-entry-idx="${entryIdx}" aria-label="${escapeHtml(t('removeExerciseAria'))}" title="${escapeHtml(t('removeExerciseAria'))}">✕</button>
         </div>
 
         ${hasSets ? `
           <div class="sets-table-head">
-            <span>組</span>
-            <span>重量 (kg)</span>
-            <span>次數</span>
-            <span>RIR</span>
-            <span>完成</span>
+            <span>${escapeHtml(t('colSet'))}</span>
+            <span>${escapeHtml(t('colWeight'))}</span>
+            <span>${escapeHtml(t('colReps'))}</span>
+            <span>${escapeHtml(t('colRir'))}</span>
+            <span>${escapeHtml(t('colDone'))}</span>
             <span></span>
           </div>
           <div class="sets-list">
             ${setsHtml}
           </div>
-        ` : `<div class="sets-empty-hint">未有組數，撳下面即刻開始記錄</div>`}
+        ` : `<div class="sets-empty-hint">${escapeHtml(t('noSetsHint'))}</div>`}
 
         <div class="exercise-quick-actions">
           ${hasSets ? `
             <button type="button" class="btn btn-primary btn-quick-copy" data-action="copy-complete-set" data-entry-idx="${entryIdx}">
-              ⚡ 複製上一組一撳完成
+              ${escapeHtml(t('copyCompleteSet'))}
             </button>
             <button type="button" class="btn btn-secondary btn-add-set" data-action="add-set" data-entry-idx="${entryIdx}">
-              + 加組
+              ${escapeHtml(t('addSet'))}
             </button>
           ` : `
             <button type="button" class="btn btn-primary btn-full" data-action="add-set" data-entry-idx="${entryIdx}">
-              + 加入第 1 組
+              ${escapeHtml(t('addFirstSet'))}
             </button>
           `}
         </div>
@@ -283,8 +305,8 @@ export function createTodayView(app) {
       listEl.innerHTML = `
         <div class="empty-state card">
           <div class="empty-icon">🏋️</div>
-          <h2 class="empty-title">今日操咩好？</h2>
-          <p class="empty-desc">撳下面「加入動作」開始記錄，支援離線搜尋 940+ 個動作，或者自訂你嘅專屬動作。</p>
+          <h2 class="empty-title">${escapeHtml(t('emptyTodayTitle'))}</h2>
+          <p class="empty-desc">${escapeHtml(t('emptyTodayDesc'))}</p>
         </div>
       `;
     } else {
@@ -302,12 +324,12 @@ export function createTodayView(app) {
     let selectedMuscle = 'all';
 
     backdrop.innerHTML = `
-      <div class="bottom-sheet picker-sheet" role="dialog" aria-modal="true" aria-label="選擇訓練動作">
+      <div class="bottom-sheet picker-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('pickExerciseTitle'))}">
         <div class="sheet-header">
-          <h3 class="sheet-title">揀個動作</h3>
+          <h3 class="sheet-title">${escapeHtml(t('pickExerciseTitle'))}</h3>
           <div class="sheet-header-actions">
-            <button type="button" class="btn btn-sm btn-outline-accent" data-action="open-custom">+ 自訂動作</button>
-            <button type="button" class="btn-icon-ghost" data-action="close" aria-label="關閉">✕</button>
+            <button type="button" class="btn btn-sm btn-outline-accent" data-action="open-custom">${escapeHtml(t('addCustomBtn'))}</button>
+            <button type="button" class="btn-icon-ghost" data-action="close" aria-label="${escapeHtml(t('close'))}">✕</button>
           </div>
         </div>
 
@@ -316,22 +338,22 @@ export function createTodayView(app) {
             type="search"
             id="picker-search-input"
             class="search-input"
-            placeholder="搜尋中文或英文（如：臥推、深蹲、Bench）"
+            placeholder="${escapeHtml(t('searchPlaceholder'))}"
             autocomplete="off"
           />
         </div>
 
         <div class="muscle-chips-wrap" id="picker-muscle-chips">
-          <button type="button" class="chip active" data-muscle="all">全部</button>
+          <button type="button" class="chip active" data-muscle="all">${escapeHtml(t('all'))}</button>
           ${MUSCLE_GROUPS.map((m) => `
-            <button type="button" class="chip" data-muscle="${m.key}">${escapeHtml(m.label)}</button>
+            <button type="button" class="chip" data-muscle="${m.key}">${escapeHtml(getMuscleLabel(m.key))}</button>
           `).join('')}
         </div>
 
         <div class="picker-count-bar" id="picker-count-bar"></div>
         <div class="picker-list" id="picker-results"></div>
         <div class="picker-footer-attr">
-          動作庫來源：<a href="https://wger.de" target="_blank" rel="noopener">wger</a>（CC-BY-SA 4.0，已打包本機離線使用）
+          ${escapeHtml(t('pickerAttrPrefix'))}<a href="https://wger.de" target="_blank" rel="noopener">wger</a>${escapeHtml(t('pickerAttrSuffix'))}
         </div>
       </div>
     `;
@@ -344,14 +366,14 @@ export function createTodayView(app) {
     const renderList = () => {
       const items = exerciseLibrary.search({ query: searchQuery, muscle: selectedMuscle, limit: 150 });
       countEl.textContent = searchQuery || selectedMuscle !== 'all'
-        ? `搵到 ${items.length}${items.length === 150 ? '+' : ''} 個動作`
-        : `共 ${exerciseLibrary.getAll().length} 個動作（常用中文動作排最前）`;
+        ? t('foundCount', items.length, items.length === 150)
+        : t('totalCount', exerciseLibrary.getAll().length);
 
       if (items.length === 0) {
         resultsEl.innerHTML = `
           <div class="picker-empty">
-            <p>搵唔到「${escapeHtml(searchQuery)}」相關動作</p>
-            <button type="button" class="btn btn-primary" data-action="open-custom">自己新增呢個動作</button>
+            <p>${escapeHtml(t('noSearchMatch', searchQuery))}</p>
+            <button type="button" class="btn btn-primary" data-action="open-custom">${escapeHtml(t('createThisExercise'))}</button>
           </div>
         `;
         return;
@@ -359,11 +381,15 @@ export function createTodayView(app) {
 
       resultsEl.innerHTML = items.map((ex) => {
         const displayName = getExerciseDisplayName(ex);
-        const showEn = ex.nameZh && ex.nameEn && ex.nameZh !== ex.nameEn;
-        const primaryTags = (ex.primaryMuscles || [])
+        const subName = getExerciseSecondaryName(ex);
+        const primaryUnique = Array.from(new Set(ex.primaryMuscles || []));
+        const primarySet = new Set(primaryUnique);
+        const secondaryUnique = Array.from(new Set(ex.secondaryMuscles || [])).filter((k) => !primarySet.has(k));
+
+        const primaryTags = primaryUnique
           .map((k) => `<span class="muscle-tag">${escapeHtml(getMuscleLabel(k))}</span>`)
           .join('');
-        const secondaryTags = (ex.secondaryMuscles || [])
+        const secondaryTags = secondaryUnique
           .map((k) => `<span class="muscle-tag secondary">${escapeHtml(getMuscleLabel(k))}</span>`)
           .join('');
         const equipText = exerciseLibrary.formatEquipment(ex.equipment);
@@ -373,9 +399,9 @@ export function createTodayView(app) {
             <div class="picker-item-main">
               <div class="picker-item-title">
                 ${escapeHtml(displayName)}
-                ${ex.source === 'custom' ? '<span class="custom-badge">自訂</span>' : ''}
+                ${ex.source === 'custom' ? `<span class="custom-badge">${escapeHtml(t('customBadge'))}</span>` : ''}
               </div>
-              ${showEn ? `<div class="picker-item-en">${escapeHtml(ex.nameEn)}</div>` : ''}
+              ${subName ? `<div class="picker-item-en">${escapeHtml(subName)}</div>` : ''}
               <div class="picker-item-tags">
                 ${primaryTags}
                 ${secondaryTags}
@@ -439,56 +465,56 @@ export function createTodayView(app) {
 
     let selectedPrimary = 'chest';
     const selectedSecondary = new Set();
-    let selectedEquip = '啞鈴';
+    let selectedEquip = 'Dumbbell';
 
     backdrop.innerHTML = `
-      <div class="bottom-sheet custom-ex-sheet" role="dialog" aria-modal="true" aria-label="新增自訂動作">
+      <div class="bottom-sheet custom-ex-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('customExTitle'))}">
         <div class="sheet-header">
-          <h3 class="sheet-title">新增自訂動作</h3>
-          <button type="button" class="btn-icon-ghost" data-action="close" aria-label="關閉">✕</button>
+          <h3 class="sheet-title">${escapeHtml(t('customExTitle'))}</h3>
+          <button type="button" class="btn-icon-ghost" data-action="close" aria-label="${escapeHtml(t('close'))}">✕</button>
         </div>
 
         <form id="custom-ex-form" class="sheet-form">
           <label class="field-label">
-            <span>動作名稱 *</span>
-            <input type="text" id="custom-name-zh" class="text-input" value="${escapeHtml(prefillName)}" placeholder="例如：單手啞鈴划船、上斜機械推胸" required />
+            <span>${escapeHtml(t('customExNameLabel'))}</span>
+            <input type="text" id="custom-name-zh" class="text-input" value="${escapeHtml(prefillName)}" placeholder="${escapeHtml(t('customExNamePlaceholder'))}" required />
           </label>
 
           <label class="field-label">
-            <span>英文名（選填，方便搜尋）</span>
-            <input type="text" id="custom-name-en" class="text-input" placeholder="例如：Chest Supported Machine Row" />
+            <span>${escapeHtml(t('customExEnLabel'))}</span>
+            <input type="text" id="custom-name-en" class="text-input" placeholder="${escapeHtml(t('customExEnPlaceholder'))}" />
           </label>
 
           <div class="field-group">
-            <div class="field-label-text">主要肌肉群 *</div>
+            <div class="field-label-text">${escapeHtml(t('primaryMuscleLabel'))}</div>
             <div class="muscle-chips-wrap" id="custom-primary-chips">
               ${MUSCLE_GROUPS.map((m) => `
-                <button type="button" class="chip ${m.key === selectedPrimary ? 'active' : ''}" data-primary="${m.key}">${escapeHtml(m.label)}</button>
+                <button type="button" class="chip ${m.key === selectedPrimary ? 'active' : ''}" data-primary="${m.key}">${escapeHtml(getMuscleLabel(m.key))}</button>
               `).join('')}
             </div>
           </div>
 
           <div class="field-group">
-            <div class="field-label-text">次要肌肉群（選填，可多選）</div>
+            <div class="field-label-text">${escapeHtml(t('secondaryMuscleLabel'))}</div>
             <div class="muscle-chips-wrap" id="custom-secondary-chips">
               ${MUSCLE_GROUPS.map((m) => `
-                <button type="button" class="chip" data-secondary="${m.key}">${escapeHtml(m.label)}</button>
+                <button type="button" class="chip" data-secondary="${m.key}">${escapeHtml(getMuscleLabel(m.key))}</button>
               `).join('')}
             </div>
           </div>
 
           <div class="field-group">
-            <div class="field-label-text">器材</div>
+            <div class="field-label-text">${escapeHtml(t('equipmentLabel'))}</div>
             <div class="muscle-chips-wrap" id="custom-equip-chips">
-              ${CUSTOM_EQUIP_PRESETS.map((eq) => `
-                <button type="button" class="chip ${eq === selectedEquip ? 'active' : ''}" data-equip="${escapeHtml(eq)}">${escapeHtml(eq)}</button>
+              ${CUSTOM_EQUIP_KEYS.map((eq) => `
+                <button type="button" class="chip ${eq === selectedEquip ? 'active' : ''}" data-equip="${escapeHtml(eq)}">${escapeHtml(exerciseLibrary.formatEquipment([eq]))}</button>
               `).join('')}
             </div>
           </div>
 
           <div class="sheet-form-actions">
-            <button type="button" class="btn btn-secondary" data-action="close">取消</button>
-            <button type="submit" class="btn btn-primary">儲存並加入訓練</button>
+            <button type="button" class="btn btn-secondary" data-action="close">${escapeHtml(t('cancel'))}</button>
+            <button type="submit" class="btn btn-primary">${escapeHtml(t('saveAndAdd'))}</button>
           </div>
         </form>
       </div>
@@ -503,7 +529,6 @@ export function createTodayView(app) {
       backdrop.querySelectorAll('#custom-primary-chips .chip').forEach((c) => {
         c.classList.toggle('active', c === btn);
       });
-      // Prevent same muscle being both primary and secondary
       if (selectedSecondary.has(selectedPrimary)) {
         selectedSecondary.delete(selectedPrimary);
         const secBtn = backdrop.querySelector(`#custom-secondary-chips .chip[data-secondary="${selectedPrimary}"]`);
@@ -542,16 +567,17 @@ export function createTodayView(app) {
 
     backdrop.querySelector('#custom-ex-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const rawZh = backdrop.querySelector('#custom-name-zh').value.trim();
-      const rawEn = backdrop.querySelector('#custom-name-en').value.trim();
-      if (!rawZh) {
-        showToast('請輸入動作名稱', 'error');
+      const rawMain = backdrop.querySelector('#custom-name-zh').value.trim();
+      const rawAlt = backdrop.querySelector('#custom-name-en').value.trim();
+      if (!rawMain) {
+        showToast(t('enterExNameErr'), 'error');
         return;
       }
 
+      const isEn = getLang() === 'en';
       const saved = await db.saveCustomExercise({
-        nameZh: rawZh,
-        nameEn: rawEn || rawZh,
+        nameZh: isEn ? (rawAlt || rawMain) : rawMain,
+        nameEn: isEn ? rawMain : (rawAlt || rawMain),
         primaryMuscles: [selectedPrimary],
         secondaryMuscles: Array.from(selectedSecondary),
         equipment: [selectedEquip]
@@ -561,7 +587,7 @@ export function createTodayView(app) {
       exerciseLibrary.setCustomExercises(allCustom);
       closeModal();
       await addExerciseToWorkout(saved.id);
-      showToast(`已新增並加入「${rawZh}」`, 'success');
+      showToast(t('customAddedToast', rawMain), 'success');
     });
 
     host.appendChild(backdrop);
@@ -598,7 +624,6 @@ export function createTodayView(app) {
     await persistWorkout();
     renderEntriesList();
 
-    // Smooth scroll to newly added card
     const cards = containerEl.querySelectorAll('.exercise-card');
     const lastCard = cards[cards.length - 1];
     if (lastCard) lastCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -616,8 +641,13 @@ export function createTodayView(app) {
     const rir = prev ? Number(prev.rir) : (lastBest ? lastBest.rir : 2);
 
     if (autoComplete && (!reps || Number(reps) <= 0)) {
-      showToast('請先喺上一組填好次數先再複製完成', 'error');
+      showToast(t('fillPrevRepsErr'), 'error');
       return;
+    }
+
+    // Unlock audio synchronously within user click gesture before awaiting IndexedDB
+    if (autoComplete) {
+      restTimer.unlockAudio();
     }
 
     entry.sets.push({
@@ -634,7 +664,7 @@ export function createTodayView(app) {
 
     if (autoComplete) {
       restTimer.start(app.state.settings.defaultRestSeconds);
-      showToast(`第 ${entry.sets.length} 組已完成！開始計時`, 'success');
+      showToast(t('setCompletedToast', entry.sets.length), 'success');
     }
   }
 
@@ -645,11 +675,16 @@ export function createTodayView(app) {
 
     const nextDone = set.completed === false;
     if (nextDone && (set.reps === '' || Number(set.reps) <= 0)) {
-      showToast('請先填寫呢組嘅次數', 'error');
+      showToast(t('fillRepsErr'), 'error');
       return;
     }
     if (nextDone && set.weight === '') {
       set.weight = 0;
+    }
+
+    // Unlock audio synchronously within user click gesture before awaiting IndexedDB
+    if (nextDone) {
+      restTimer.unlockAudio();
     }
 
     set.completed = nextDone;
@@ -678,9 +713,10 @@ export function createTodayView(app) {
     const hasCompleted = entry.sets.some((s) => s.completed !== false);
     if (hasCompleted) {
       const ok = await showConfirmDialog({
-        title: '移除動作？',
-        message: `確定要喺呢課訓練入面移除「${getExerciseDisplayName(ex)}」同佢嘅所有組數？`,
-        confirmText: '確定移除',
+        title: t('removeExConfirmTitle'),
+        message: t('removeExConfirmMsg', getExerciseDisplayName(ex)),
+        confirmText: t('removeExConfirmBtn'),
+        cancelText: t('cancel'),
         danger: true
       });
       if (!ok) return;
@@ -688,7 +724,7 @@ export function createTodayView(app) {
     currentWorkout.entries.splice(entryIdx, 1);
     await persistWorkout();
     renderEntriesList();
-    showToast('已移除動作');
+    showToast(t('removedExToast'));
   }
 
   function updateDateHeader() {
@@ -704,6 +740,7 @@ export function createTodayView(app) {
 
   async function mount(container, params = {}) {
     containerEl = container;
+    renderedTimerSignature = '';
     const targetDate = params.date || activeDate || getTodayDateStr();
     await loadWorkoutForDate(targetDate, params.workoutId || null);
 
@@ -715,16 +752,16 @@ export function createTodayView(app) {
               <span class="brand-ookm">OOKM</span>
               <span class="brand-sub">FITNESS</span>
             </div>
-            <button type="button" id="btn-back-today" class="btn-chip-accent" ${activeDate === getTodayDateStr() ? 'hidden' : ''}>返今日</button>
+            <button type="button" id="btn-back-today" class="btn-chip-accent" ${activeDate === getTodayDateStr() ? 'hidden' : ''}>${escapeHtml(t('backToToday'))}</button>
           </div>
 
           <div class="date-nav-bar">
-            <button type="button" class="btn-date-step" data-date-step="-1" aria-label="前一日">‹</button>
+            <button type="button" class="btn-date-step" data-date-step="-1" aria-label="${escapeHtml(t('prevDay'))}">‹</button>
             <label class="date-picker-pill">
               <span id="today-date-label">${escapeHtml(formatDateCantonese(activeDate))}</span>
-              <input type="date" id="today-date-input" value="${escapeHtml(activeDate)}" aria-label="揀訓練日期" />
+              <input type="date" id="today-date-input" value="${escapeHtml(activeDate)}" aria-label="${escapeHtml(t('pickDate'))}" />
             </label>
-            <button type="button" class="btn-date-step" data-date-step="1" aria-label="後一日">›</button>
+            <button type="button" class="btn-date-step" data-date-step="1" aria-label="${escapeHtml(t('nextDay'))}">›</button>
           </div>
 
           <div class="today-summary" id="today-summary"></div>
@@ -736,7 +773,7 @@ export function createTodayView(app) {
 
         <div class="add-exercise-bar">
           <button type="button" id="btn-add-exercise" class="btn btn-primary btn-lg btn-full">
-            ＋ 加入動作
+            ${escapeHtml(t('addExercise'))}
           </button>
         </div>
       </section>
@@ -744,11 +781,9 @@ export function createTodayView(app) {
 
     renderEntriesList();
 
-    // Subscribe to live rest timer updates
     if (unsubscribeTimer) unsubscribeTimer();
     unsubscribeTimer = restTimer.subscribe((st) => renderTimerBar(st));
 
-    // Date navigation listeners
     container.querySelectorAll('.btn-date-step').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const delta = Number(btn.dataset.dateStep);
@@ -771,12 +806,11 @@ export function createTodayView(app) {
       renderEntriesList();
     });
 
-    // Rest timer controls
-    container.querySelector('#rest-timer-bar').addEventListener('click', async (e) => {
+    // Rest timer controls: presets apply to THIS rest only; never overwrite Settings default!
+    container.querySelector('#rest-timer-bar').addEventListener('click', (e) => {
       const presetBtn = e.target.closest('[data-timer-preset]');
       if (presetBtn) {
         const sec = Number(presetBtn.dataset.timerPreset);
-        await app.updateSettings({ defaultRestSeconds: sec });
         restTimer.start(sec);
         return;
       }
@@ -789,12 +823,10 @@ export function createTodayView(app) {
       else if (act === 'stop') restTimer.stop();
     });
 
-    // Add exercise button
     container.querySelector('#btn-add-exercise').addEventListener('click', () => {
       openExercisePickerModal();
     });
 
-    // Delegated events inside exercise list
     const entriesList = container.querySelector('#today-entries-list');
 
     entriesList.addEventListener('click', async (e) => {
@@ -817,7 +849,6 @@ export function createTodayView(app) {
       }
     });
 
-    // Save input changes smoothly without destroying focus
     const handleFieldChange = (e) => {
       const field = e.target.dataset?.field;
       if (!field) return;
@@ -860,6 +891,7 @@ export function createTodayView(app) {
       unsubscribeTimer();
       unsubscribeTimer = null;
     }
+    renderedTimerSignature = '';
     containerEl = null;
   }
 

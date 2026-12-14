@@ -1,6 +1,7 @@
 /**
- * 設定 (Settings) View
- * - Rest timer default seconds (default 90s) + sound/vibration toggles
+ * 設定 / Settings View
+ * - Language switcher (繁體中文 / English, default 繁體中文, saved & instant)
+ * - Rest timer default seconds (default 90s; only editable here) + sound & vibration toggles (with iOS Safari note)
  * - JSON full backup export & import restore
  * - CSV export for Excel (UTF-8 BOM)
  * - Custom exercises list & delete
@@ -10,6 +11,7 @@
 import { db, getTodayDateStr } from '../db.js';
 import { exerciseLibrary, getMuscleLabel, getExerciseDisplayName } from '../exercises.js';
 import { generateWorkoutsCSV } from '../analytics.js';
+import { getLang, t } from '../i18n.js';
 import { escapeHtml, showToast, showConfirmDialog } from '../ui.js';
 
 function triggerDownload(blob, filename) {
@@ -32,6 +34,7 @@ export function createSettingsView(app) {
   function render() {
     if (!containerEl) return;
     const settings = app.state.settings;
+    const lang = getLang();
     const workoutsCount = (app.state.workouts || []).length;
     const customList = exerciseLibrary.customExercises || [];
     const wgerCount = exerciseLibrary.wgerExercises.length;
@@ -40,43 +43,57 @@ export function createSettingsView(app) {
     containerEl.innerHTML = `
       <section class="view-settings">
         <header class="page-header">
-          <h1 class="page-title">設定</h1>
-          <p class="page-subtitle">計時器、本機備份還原同動作庫資訊</p>
+          <h1 class="page-title">${escapeHtml(t('settingsTitle'))}</h1>
+          <p class="page-subtitle">${escapeHtml(t('settingsSubtitle'))}</p>
         </header>
+
+        <!-- Language Switcher -->
+        <div class="card settings-card">
+          <h2 class="section-title">${escapeHtml(t('languageSection'))}</h2>
+          <p class="setting-desc block-desc">${escapeHtml(t('languageDesc'))}</p>
+          <div class="lang-toggle-grid" role="group" aria-label="Language">
+            <button type="button" class="btn lang-btn ${lang === 'zh-Hant' ? 'btn-primary' : 'btn-secondary'}" data-lang-choice="zh-Hant">
+              繁體中文
+            </button>
+            <button type="button" class="btn lang-btn ${lang === 'en' ? 'btn-primary' : 'btn-secondary'}" data-lang-choice="en">
+              English
+            </button>
+          </div>
+        </div>
 
         <!-- Rest Timer Settings -->
         <div class="card settings-card">
-          <h2 class="section-title">組間休息計時器</h2>
+          <h2 class="section-title">${escapeHtml(t('restTimerSection'))}</h2>
           <div class="setting-row">
             <div>
-              <div class="setting-label">預設休息時間（秒）</div>
-              <div class="setting-desc">完成一組後自動開始倒數（預設 90 秒）</div>
+              <div class="setting-label">${escapeHtml(t('defaultRestLabel'))}</div>
+              <div class="setting-desc">${escapeHtml(t('defaultRestDesc'))}</div>
             </div>
             <div class="rest-stepper">
               <button type="button" class="btn-step" data-rest-delta="-15">-15</button>
-              <input type="number" id="setting-rest-input" class="rest-num-input" min="15" max="600" step="5" value="${settings.defaultRestSeconds}" aria-label="預設休息秒數" />
+              <input type="number" id="setting-rest-input" class="rest-num-input" min="15" max="600" step="5" value="${settings.defaultRestSeconds}" aria-label="${escapeHtml(t('defaultRestLabel'))}" />
               <button type="button" class="btn-step" data-rest-delta="15">+15</button>
             </div>
           </div>
 
           <div class="muscle-chips-wrap rest-presets-row">
             ${[60, 90, 120, 150, 180].map((sec) => `
-              <button type="button" class="chip ${settings.defaultRestSeconds === sec ? 'active' : ''}" data-rest-preset="${sec}">${sec} 秒</button>
+              <button type="button" class="chip ${settings.defaultRestSeconds === sec ? 'active' : ''}" data-rest-preset="${sec}">${escapeHtml(t('secUnit', sec))}</button>
             `).join('')}
           </div>
 
           <label class="setting-toggle-row">
             <div>
-              <div class="setting-label">夠鐘提示聲</div>
-              <div class="setting-desc">倒數完畢發出提示音</div>
+              <div class="setting-label">${escapeHtml(t('soundToggleLabel'))}</div>
+              <div class="setting-desc">${escapeHtml(t('soundToggleDesc'))}</div>
             </div>
             <input type="checkbox" id="setting-sound" class="toggle-input" ${settings.restTimerSound ? 'checked' : ''} />
           </label>
 
           <label class="setting-toggle-row">
             <div>
-              <div class="setting-label">夠鐘震動提醒</div>
-              <div class="setting-desc">支援震動嘅手機瀏覽器生效</div>
+              <div class="setting-label">${escapeHtml(t('vibrateToggleLabel'))}</div>
+              <div class="setting-desc">${escapeHtml(t('vibrateToggleDesc'))}</div>
             </div>
             <input type="checkbox" id="setting-vibrate" class="toggle-input" ${settings.restTimerVibrate ? 'checked' : ''} />
           </label>
@@ -84,67 +101,60 @@ export function createSettingsView(app) {
 
         <!-- Backup Export / Import -->
         <div class="card settings-card">
-          <h2 class="section-title">數據備份同匯出</h2>
-          <p class="setting-desc block-desc">
-            全部訓練紀錄只存喺你部手機本機（IndexedDB），完全離線運作、唔會上傳去任何伺服器。建議定期匯出 JSON 備份。
-          </p>
+          <h2 class="section-title">${escapeHtml(t('backupSection'))}</h2>
+          <p class="setting-desc block-desc">${escapeHtml(t('backupDesc'))}</p>
           <div class="data-stats-pill">
-            目前本機紀錄：<strong>${workoutsCount}</strong> 課訓練 · <strong>${customList.length}</strong> 個自訂動作
+            ${t('localStatsText', workoutsCount, customList.length)}
           </div>
 
           <div class="settings-btn-stack">
             <button type="button" id="btn-export-json" class="btn btn-primary btn-full">
-              📦 匯出全部數據（JSON 備份）
+              ${escapeHtml(t('exportJsonBtn'))}
             </button>
 
             <label class="btn btn-secondary btn-full file-btn-label">
-              📥 匯入 JSON 還原備份
+              ${escapeHtml(t('importJsonBtn'))}
               <input type="file" id="input-import-json" accept="application/json,.json" hidden />
             </label>
 
             <button type="button" id="btn-export-csv" class="btn btn-outline-accent btn-full">
-              📊 匯出訓練紀錄 CSV（Excel 用）
+              ${escapeHtml(t('exportCsvBtn'))}
             </button>
           </div>
         </div>
 
         <!-- Custom Exercises Management -->
         <div class="card settings-card">
-          <h2 class="section-title">自訂動作管理（${customList.length}）</h2>
+          <h2 class="section-title">${escapeHtml(t('customManageTitle', customList.length))}</h2>
           ${customList.length === 0
-            ? '<p class="empty-inline">暫時未有自訂動作。你可以喺「今日訓練 → 加入動作」入面隨時新增。</p>'
+            ? `<p class="empty-inline">${escapeHtml(t('customManageEmpty'))}</p>`
             : `<div class="custom-ex-list">
-                ${customList.map((ex) => `
-                  <div class="custom-ex-row">
-                    <div class="custom-ex-info">
-                      <div class="custom-ex-name">${escapeHtml(getExerciseDisplayName(ex))}</div>
-                      <div class="custom-ex-meta">
-                        ${(ex.primaryMuscles || []).map((k) => `<span class="muscle-tag">${escapeHtml(getMuscleLabel(k))}</span>`).join('')}
-                        <span class="equip-tag">${escapeHtml(exerciseLibrary.formatEquipment(ex.equipment))}</span>
+                ${customList.map((ex) => {
+                  const uniquePrimary = Array.from(new Set(ex.primaryMuscles || []));
+                  return `
+                    <div class="custom-ex-row">
+                      <div class="custom-ex-info">
+                        <div class="custom-ex-name">${escapeHtml(getExerciseDisplayName(ex))}</div>
+                        <div class="custom-ex-meta">
+                          ${uniquePrimary.map((k) => `<span class="muscle-tag">${escapeHtml(getMuscleLabel(k))}</span>`).join('')}
+                          <span class="equip-tag">${escapeHtml(exerciseLibrary.formatEquipment(ex.equipment))}</span>
+                        </div>
                       </div>
+                      <button type="button" class="btn-icon-ghost danger-text" data-delete-custom="${escapeHtml(ex.id)}" data-custom-name="${escapeHtml(getExerciseDisplayName(ex))}" aria-label="${escapeHtml(t('delete'))}">🗑</button>
                     </div>
-                    <button type="button" class="btn-icon-ghost danger-text" data-delete-custom="${escapeHtml(ex.id)}" data-custom-name="${escapeHtml(getExerciseDisplayName(ex))}" aria-label="刪除自訂動作">🗑</button>
-                  </div>
-                `).join('')}
+                  `;
+                }).join('')}
               </div>`
           }
         </div>
 
         <!-- Attribution & App Info -->
         <div class="card settings-card attribution-card">
-          <h2 class="section-title">關於同資料來源</h2>
-          <p class="setting-desc block-desc">
-            <strong>OOKM Fitness 訓練量記錄</strong> · 本機離線 PWA（v1.0）
-          </p>
+          <h2 class="section-title">${escapeHtml(t('aboutSection'))}</h2>
+          <p class="setting-desc block-desc">${t('aboutSubtitle')}</p>
           <div class="attr-box">
-            <div class="attr-title">動作資料庫授權標示</div>
-            <p class="attr-text">
-              內置英文動作清單（共 ${wgerCount} 個動作，其中 ${wgerZhCount} 個配對常用繁體中文名）來自開源專案
-              <a href="https://wger.de" target="_blank" rel="noopener">wger Workout Manager</a>
-              （API：<code>https://wger.de/api/v2/</code>），採用
-              <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">Creative Commons Attribution-ShareAlike 4.0 (CC-BY-SA 4.0)</a>
-              授權，已預先打包入本機離線使用。
-            </p>
+            <div class="attr-title">${escapeHtml(t('attrTitle'))}</div>
+            <p class="attr-text">${t('attrBody', wgerCount, wgerZhCount)}</p>
           </div>
         </div>
       </section>
@@ -161,6 +171,17 @@ export function createSettingsView(app) {
     render();
 
     container.addEventListener('click', async (e) => {
+      const langBtn = e.target.closest('[data-lang-choice]');
+      if (langBtn) {
+        const nextLang = langBtn.dataset.langChoice;
+        if (nextLang !== getLang()) {
+          await app.updateSettings({ language: nextLang });
+          render();
+          showToast(t('langChangedToast'), 'success');
+        }
+        return;
+      }
+
       const deltaBtn = e.target.closest('[data-rest-delta]');
       if (deltaBtn) {
         const cur = Number(app.state.settings.defaultRestSeconds) || 90;
@@ -175,7 +196,7 @@ export function createSettingsView(app) {
         const sec = Number(presetBtn.dataset.restPreset);
         await app.updateSettings({ defaultRestSeconds: sec });
         render();
-        showToast(`預設休息時間已改為 ${sec} 秒`, 'success');
+        showToast(t('restUpdatedToast', sec), 'success');
         return;
       }
 
@@ -184,20 +205,20 @@ export function createSettingsView(app) {
         const jsonStr = JSON.stringify(data, null, 2);
         const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
         triggerDownload(blob, `ookm-fitness-backup-${getTodayDateStr()}.json`);
-        showToast('已匯出 JSON 備份檔案', 'success');
+        showToast(t('exportedJsonToast'), 'success');
         return;
       }
 
       if (e.target.closest('#btn-export-csv')) {
         const workouts = await db.getWorkouts();
         if (workouts.length === 0) {
-          showToast('暫時未有訓練紀錄可以匯出', 'error');
+          showToast(t('noWorkoutCsvErr'), 'error');
           return;
         }
         const csv = generateWorkoutsCSV(workouts);
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
         triggerDownload(blob, `ookm-fitness-workouts-${getTodayDateStr()}.csv`);
-        showToast('已匯出 Excel CSV 檔案', 'success');
+        showToast(t('exportedCsvToast'), 'success');
         return;
       }
 
@@ -206,9 +227,10 @@ export function createSettingsView(app) {
         const id = delCustomBtn.dataset.deleteCustom;
         const name = delCustomBtn.dataset.customName;
         const ok = await showConfirmDialog({
-          title: '刪除自訂動作？',
-          message: `確定要刪除自訂動作「${name}」？（已記錄嘅歷史訓練唔會受影響）`,
-          confirmText: '確定刪除',
+          title: t('delCustomTitle'),
+          message: t('delCustomMsg', name),
+          confirmText: t('delete'),
+          cancelText: t('cancel'),
           danger: true
         });
         if (!ok) return;
@@ -216,7 +238,7 @@ export function createSettingsView(app) {
         const customList = await db.getCustomExercises();
         exerciseLibrary.setCustomExercises(customList);
         render();
-        showToast(`已刪除「${name}」`);
+        showToast(t('delCustomToast', name));
       }
     }, { signal });
 
@@ -247,17 +269,17 @@ export function createSettingsView(app) {
           const text = await file.text();
           const parsed = JSON.parse(text);
           if (!parsed || !Array.isArray(parsed.workouts)) {
-            throw new Error('檔案格式唔啱，搵唔到訓練紀錄');
+            throw new Error(t('importInvalidErr'));
           }
 
           const wkCount = parsed.workouts.length;
           const ceCount = Array.isArray(parsed.customExercises) ? parsed.customExercises.length : 0;
 
           const confirmed = await showConfirmDialog({
-            title: '確認匯入還原？',
-            message: `呢個備份包含 ${wkCount} 課訓練同 ${ceCount} 個自訂動作。還原會覆蓋目前本機嘅紀錄，確定繼續？`,
-            confirmText: '確定還原',
-            cancelText: '取消',
+            title: t('importConfirmTitle'),
+            message: t('importConfirmMsg', wkCount, ceCount),
+            confirmText: t('importConfirmBtn'),
+            cancelText: t('cancel'),
             danger: true
           });
           if (!confirmed) return;
@@ -265,10 +287,10 @@ export function createSettingsView(app) {
           const res = await db.importAllData(parsed);
           await app.reloadAllState();
           render();
-          showToast(`成功還原 ${res.workoutsRestored} 課訓練！`, 'success');
+          showToast(t('importSuccessToast', res.workoutsRestored), 'success');
         } catch (err) {
           console.error(err);
-          showToast(`匯入失敗：${err.message || 'JSON 格式錯誤'}`, 'error');
+          showToast(t('importFailToast', err.message || 'JSON error'), 'error');
         }
       }
     }, { signal });

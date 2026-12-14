@@ -1,8 +1,11 @@
 /**
  * Exercise Library Module
  * Loads bundled offline wger exercise dataset + user's custom exercises.
- * Provides fast bilingual (Traditional Chinese + English) search & muscle-group filtering.
+ * Provides fast bilingual (Traditional Chinese + English) search, deduplicated tags,
+ * and language-aware display names.
  */
+
+import { getLang, t } from './i18n.js';
 
 export const MUSCLE_GROUPS = [
   { key: 'chest',      label: '胸',    en: 'Chest' },
@@ -19,13 +22,41 @@ export const MUSCLE_GROUPS = [
 
 export const MUSCLE_MAP = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m.key, m]));
 
-export function getMuscleLabel(key) {
-  return MUSCLE_MAP[key]?.label || key;
+const EQUIP_EN_MAP = {
+  'none (bodyweight exercise)': 'Bodyweight',
+  '自訂': 'Custom',
+  '槓鈴': 'Barbell',
+  '啞鈴': 'Dumbbell',
+  '機械': 'Machine',
+  '滑輪機': 'Cable machine',
+  '徒手': 'Bodyweight',
+  '壺鈴': 'Kettlebell'
+};
+
+export function getMuscleLabel(key, lang = getLang()) {
+  const m = MUSCLE_MAP[key];
+  if (!m) return key;
+  return lang === 'en' ? m.en : m.label;
 }
 
-export function getExerciseDisplayName(ex) {
-  if (!ex) return '未知動作';
-  return ex.nameZh || ex.nameEn || '未知動作';
+export function getExerciseDisplayName(ex, lang = getLang()) {
+  if (!ex) return t('unknownExercise');
+  if (lang === 'en') {
+    return ex.nameEn || ex.nameZh || t('unknownExercise');
+  }
+  return ex.nameZh || ex.nameEn || t('unknownExercise');
+}
+
+export function getExerciseSecondaryName(ex, lang = getLang()) {
+  if (!ex) return '';
+  if (lang === 'en') {
+    return (ex.nameZh && ex.nameEn && ex.nameZh !== ex.nameEn) ? ex.nameZh : '';
+  }
+  return (ex.nameZh && ex.nameEn && ex.nameZh !== ex.nameEn) ? ex.nameEn : '';
+}
+
+function dedupeArray(arr) {
+  return Array.from(new Set((Array.isArray(arr) ? arr : []).filter(Boolean)));
 }
 
 class ExerciseLibrary {
@@ -42,7 +73,7 @@ class ExerciseLibrary {
     if (!this.loaded) {
       const resp = await fetch('./data/wger-exercises.json');
       if (!resp.ok) {
-        throw new Error('載入本機動作庫失敗');
+        throw new Error('Failed to load local exercise library');
       }
       const data = await resp.json();
       this.meta = data.meta || null;
@@ -61,14 +92,16 @@ class ExerciseLibrary {
   }
 
   _prepare(ex) {
-    const primary = Array.isArray(ex.primaryMuscles) ? ex.primaryMuscles : [];
-    const secondary = Array.isArray(ex.secondaryMuscles) ? ex.secondaryMuscles : [];
-    const equip = Array.isArray(ex.equipment) ? ex.equipment : [];
+    const primary = dedupeArray(ex.primaryMuscles);
+    const primarySet = new Set(primary);
+    const secondary = dedupeArray(ex.secondaryMuscles).filter((k) => !primarySet.has(k));
+    const equip = dedupeArray(ex.equipment);
+
     const muscleSearchTokens = [...primary, ...secondary]
-      .map((k) => `${getMuscleLabel(k)} ${MUSCLE_MAP[k]?.en || ''}`)
+      .map((k) => `${MUSCLE_MAP[k]?.label || k} ${MUSCLE_MAP[k]?.en || ''}`)
       .join(' ');
     const equipSearchTokens = equip
-      .map((e) => `${e} ${this.equipmentLabelsZh[e] || ''}`)
+      .map((e) => `${e} ${this.equipmentLabelsZh[e] || ''} ${EQUIP_EN_MAP[e] || ''}`)
       .join(' ');
 
     return {
@@ -84,13 +117,16 @@ class ExerciseLibrary {
     const found = this.byId.get(id);
     if (found) return found;
     if (snapshot) {
+      const primary = dedupeArray(snapshot.primaryMuscles);
+      const primarySet = new Set(primary);
+      const secondary = dedupeArray(snapshot.secondaryMuscles).filter((k) => !primarySet.has(k));
       return {
         id,
         nameEn: snapshot.nameEn || '',
         nameZh: snapshot.nameZh || null,
-        primaryMuscles: snapshot.primaryMuscles || [],
-        secondaryMuscles: snapshot.secondaryMuscles || [],
-        equipment: snapshot.equipment || [],
+        primaryMuscles: primary,
+        secondaryMuscles: secondary,
+        equipment: dedupeArray(snapshot.equipment),
         source: 'snapshot'
       };
     }
@@ -98,15 +134,17 @@ class ExerciseLibrary {
   }
 
   getAll() {
-    // Custom exercises first, then wger exercises (which are already sorted with Chinese-mapped first)
     return [...this.customExercises, ...this.wgerExercises];
   }
 
-  formatEquipment(equipList = []) {
-    if (!equipList || !equipList.length) return '徒手';
-    return equipList
-      .map((e) => this.equipmentLabelsZh[e] || e)
-      .join(' / ');
+  formatEquipment(equipList = [], lang = getLang()) {
+    const clean = dedupeArray(equipList);
+    if (!clean.length) return t('bodyweight');
+    const labels = clean.map((e) => {
+      if (lang === 'en') return EQUIP_EN_MAP[e] || e;
+      return this.equipmentLabelsZh[e] || e;
+    });
+    return dedupeArray(labels).join(' / ');
   }
 
   search({ query = '', muscle = 'all', limit = 120 } = {}) {
@@ -114,6 +152,7 @@ class ExerciseLibrary {
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
     const all = this.getAll();
     const results = [];
+    const lang = getLang();
 
     for (let i = 0; i < all.length; i++) {
       const ex = all[i];
@@ -123,8 +162,8 @@ class ExerciseLibrary {
 
       if (terms.length > 0) {
         let matched = true;
-        for (let t = 0; t < terms.length; t++) {
-          if (!ex._searchHaystack.includes(terms[t])) {
+        for (let tIdx = 0; tIdx < terms.length; tIdx++) {
+          if (!ex._searchHaystack.includes(terms[tIdx])) {
             matched = false;
             break;
           }
@@ -132,10 +171,9 @@ class ExerciseLibrary {
         if (!matched) continue;
       }
 
-      // Compute relevance score for crisp search ranking
       let score = 0;
       if (ex.source === 'custom') score += 40;
-      if (ex.nameZh) score += 20;
+      if (lang === 'zh-Hant' && ex.nameZh) score += 20;
       if (q) {
         const zh = (ex.nameZh || '').toLowerCase();
         const en = (ex.nameEn || '').toLowerCase();
@@ -147,7 +185,7 @@ class ExerciseLibrary {
       results.push({ ex, score });
     }
 
-    if (q) {
+    if (q || lang === 'en') {
       results.sort((a, b) => b.score - a.score || a.ex.nameEn.localeCompare(b.ex.nameEn));
     }
 

@@ -1,13 +1,14 @@
 /**
- * 分析 (Volume Analytics) View
- * 1. 每週每組肌肉有效組數 (RIR 0-3) & 12-20 建議範圍
- * 2. 每週總噸位 (重量 x 次數) + 8 週趨勢
- * 3. 每個動作進步曲線 (最高重量 + Epley 估算 1RM)
- * 4. 月曆檢視 (邊日操咗咩)
+ * 分析 / Analytics View
+ * 1. Weekly effective sets per muscle (RIR 0-3) & 12-20 recommended range
+ * 2. Weekly total tonnage + 8-week trend
+ * 3. Per-muscle weekly effective-set trend chart (8 / 12 weeks toggle + 12-20 target band)
+ * 4. Per-exercise progression curves (Max Weight & Epley 1RM)
+ * 5. Monthly training calendar
  */
 
 import { getTodayDateStr } from '../db.js';
-import { getMuscleLabel, getExerciseDisplayName } from '../exercises.js';
+import { MUSCLE_GROUPS, getMuscleLabel, getExerciseDisplayName } from '../exercises.js';
 import {
   RECOMMENDED_MIN_SETS,
   RECOMMENDED_MAX_SETS,
@@ -15,22 +16,28 @@ import {
   shiftWeek,
   calcWeeklyAnalytics,
   calcWeeklyTonnageTrend,
+  calcMuscleWeeklyTrend,
   getLoggedExercises,
   calcExerciseProgression,
   buildCalendarMonthMap,
   resolveEntryExercise
 } from '../analytics.js';
-import { renderTonnageBarChart, renderExerciseLineChart } from '../charts.js';
+import {
+  renderTonnageBarChart,
+  renderMuscleVolumeTrendChart,
+  renderExerciseLineChart
+} from '../charts.js';
+import { t, getLang } from '../i18n.js';
 import { escapeHtml, formatDateCantonese, formatNumber } from '../ui.js';
-
-const WEEKDAY_HEADERS = ['一', '二', '三', '四', '五', '六', '日'];
 
 export function createAnalyticsView(app) {
   const todayStr = getTodayDateStr();
   let activeWeekStart = getWeekStartStr(todayStr);
+  let selectedTrendMuscle = 'chest';
+  let trendWeeks = 8; // 8 or 12
   let selectedExerciseId = '';
   let calYear = new Date().getFullYear();
-  let calMonth = new Date().getMonth(); // 0-indexed
+  let calMonth = new Date().getMonth();
   let selectedCalDate = todayStr;
   let containerEl = null;
   let abortCtrl = null;
@@ -38,8 +45,8 @@ export function createAnalyticsView(app) {
   function formatWeekRangeLabel(ws, we) {
     const thisWeekStart = getWeekStartStr(getTodayDateStr());
     const shortRange = `${ws.slice(5, 7)}/${ws.slice(8, 10)} – ${we.slice(5, 7)}/${we.slice(8, 10)}`;
-    if (ws === thisWeekStart) return `今個禮拜 · ${shortRange}`;
-    if (ws === shiftWeek(thisWeekStart, -1)) return `上個禮拜 · ${shortRange}`;
+    if (ws === thisWeekStart) return `${t('thisWeek')} · ${shortRange}`;
+    if (ws === shiftWeek(thisWeekStart, -1)) return `${t('lastWeek')} · ${shortRange}`;
     return `${ws.slice(0, 4)} · ${shortRange}`;
   }
 
@@ -56,7 +63,7 @@ export function createAnalyticsView(app) {
           <div class="muscle-vol-head">
             <span class="muscle-vol-name">${escapeHtml(m.label)}</span>
             <div class="muscle-vol-right">
-              <span class="muscle-vol-sets"><strong>${m.effectiveSets}</strong> 組</span>
+              <span class="muscle-vol-sets"><strong>${m.effectiveSets}</strong> ${escapeHtml(t('setsUnit'))}</span>
               <span class="vol-status-badge vol-${m.status}">${escapeHtml(m.statusLabel)}</span>
             </div>
           </div>
@@ -71,55 +78,93 @@ export function createAnalyticsView(app) {
     return `
       <div class="card analytics-card">
         <div class="card-section-head">
-          <h2 class="section-title">每週訓練量</h2>
+          <h2 class="section-title">${escapeHtml(t('weeklyVolumeTitle'))}</h2>
           <div class="week-nav">
-            <button type="button" class="btn-mini-nav" data-week-step="-1" aria-label="上一週">‹</button>
+            <button type="button" class="btn-mini-nav" data-week-step="-1" aria-label="${escapeHtml(t('prevWeek'))}">‹</button>
             <span class="week-label">${escapeHtml(formatWeekRangeLabel(weekly.weekStartStr, weekly.weekEndStr))}</span>
-            <button type="button" class="btn-mini-nav" data-week-step="1" aria-label="下一週">›</button>
+            <button type="button" class="btn-mini-nav" data-week-step="1" aria-label="${escapeHtml(t('nextWeek'))}">›</button>
           </div>
         </div>
 
         <div class="kpi-grid-3">
           <div class="kpi-box">
             <div class="kpi-val accent">${formatNumber(weekly.totalTonnage)}</div>
-            <div class="kpi-lbl">總噸位 (kg)</div>
-            <div class="kpi-sub">${tonnes} 噸</div>
+            <div class="kpi-lbl">${escapeHtml(t('tonnageLabel'))}</div>
+            <div class="kpi-sub">${escapeHtml(t('tonnesUnit', tonnes))}</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-val">${weekly.totalEffectiveSets}</div>
-            <div class="kpi-lbl">有效組數</div>
+            <div class="kpi-lbl">${escapeHtml(t('effSetsShort'))}</div>
             <div class="kpi-sub">RIR 0-3</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-val">${weekly.workoutCount}</div>
-            <div class="kpi-lbl">訓練日數</div>
-            <div class="kpi-sub">本週課數</div>
+            <div class="kpi-lbl">${escapeHtml(t('workoutDays'))}</div>
+            <div class="kpi-sub">${escapeHtml(t('sessionsThisWeek'))}</div>
           </div>
         </div>
 
         <div class="sub-block">
           <div class="sub-block-head">
-            <h3 class="sub-title">各肌肉群有效組數（RIR 0-3）</h3>
-            <span class="sub-hint">建議範圍 12–20 組</span>
+            <h3 class="sub-title">${escapeHtml(t('perMuscleEffTitle'))}</h3>
+            <span class="sub-hint">${escapeHtml(t('recommendedRangeHint'))}</span>
           </div>
           <div class="muscle-vol-list">
             ${muscleRowsHtml}
           </div>
           <div class="scale-legend">
             <span>0</span>
-            <span style="margin-left:44%">12組</span>
-            <span style="margin-left:24%">20組</span>
+            <span style="margin-left:44%">12${escapeHtml(t('setsUnit'))}</span>
+            <span style="margin-left:24%">20${escapeHtml(t('setsUnit'))}</span>
             <span style="margin-left:auto">24+</span>
           </div>
         </div>
 
         <div class="sub-block">
           <div class="sub-block-head">
-            <h3 class="sub-title">近 8 週總噸位趨勢</h3>
-            <span class="sub-hint">重量 × 次數總和</span>
+            <h3 class="sub-title">${escapeHtml(t('recentTonnageTitle'))}</h3>
+            <span class="sub-hint">${escapeHtml(t('tonnageFormulaHint'))}</span>
           </div>
           ${renderTonnageBarChart(trend, activeWeekStart)}
         </div>
+      </div>
+    `;
+  }
+
+  function renderMuscleTrendSection(workouts) {
+    const trendData = calcMuscleWeeklyTrend(workouts, selectedTrendMuscle, activeWeekStart, trendWeeks);
+    const muscleName = getMuscleLabel(selectedTrendMuscle);
+
+    return `
+      <div class="card analytics-card">
+        <div class="card-section-head">
+          <h2 class="section-title">${escapeHtml(t('muscleTrendTitle'))}</h2>
+          <div class="seg-toggle" role="group" aria-label="Trend window">
+            <button type="button" class="seg-btn ${trendWeeks === 8 ? 'active' : ''}" data-trend-weeks="8">${escapeHtml(t('weeks8'))}</button>
+            <button type="button" class="seg-btn ${trendWeeks === 12 ? 'active' : ''}" data-trend-weeks="12">${escapeHtml(t('weeks12'))}</button>
+          </div>
+        </div>
+        <p class="setting-desc block-desc">${escapeHtml(t('muscleTrendSubtitle'))}</p>
+
+        <div class="muscle-chips-wrap trend-muscle-chips">
+          ${MUSCLE_GROUPS.map((m) => `
+            <button type="button" class="chip ${m.key === selectedTrendMuscle ? 'active' : ''}" data-trend-muscle="${m.key}">
+              ${escapeHtml(getMuscleLabel(m.key))}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="trend-meta-strip">
+          <span class="trend-stat-pill">${escapeHtml(t('avgPerWeek', trendData.avgSets))}</span>
+          <span class="trend-stat-pill green">${escapeHtml(t('inRangeWeeks', trendData.inRangeCount, trendData.weeksCount))}</span>
+        </div>
+
+        <div class="chart-legend">
+          <span class="legend-item"><i class="legend-dot dot-orange"></i>${escapeHtml(t('muscleTrendLineLegend', muscleName))}</span>
+          <span class="legend-item"><i class="legend-dot dot-green"></i>${escapeHtml(t('targetBandLegend'))}</span>
+        </div>
+
+        ${renderMuscleVolumeTrendChart(trendData.series, activeWeekStart)}
       </div>
     `;
   }
@@ -129,8 +174,8 @@ export function createAnalyticsView(app) {
     if (logged.length === 0) {
       return `
         <div class="card analytics-card">
-          <h2 class="section-title">動作進步曲線</h2>
-          <p class="empty-inline">記錄咗訓練之後，就可以喺度睇每個動作嘅最高重量同 Epley 估算 1RM 趨勢。</p>
+          <h2 class="section-title">${escapeHtml(t('progressionTitle'))}</h2>
+          <p class="empty-inline">${escapeHtml(t('progressionEmpty'))}</p>
         </div>
       `;
     }
@@ -148,14 +193,14 @@ export function createAnalyticsView(app) {
     return `
       <div class="card analytics-card">
         <div class="card-section-head">
-          <h2 class="section-title">動作進步曲線</h2>
-          <span class="sub-hint">Epley 公式</span>
+          <h2 class="section-title">${escapeHtml(t('progressionTitle'))}</h2>
+          <span class="sub-hint">${escapeHtml(t('epleyLabel'))}</span>
         </div>
 
-        <select id="analytics-exercise-select" class="select-full" aria-label="選擇分析動作">
+        <select id="analytics-exercise-select" class="select-full" aria-label="${escapeHtml(t('selectExerciseAria'))}">
           ${logged.map((ex) => `
             <option value="${escapeHtml(ex.exerciseId)}" ${ex.exerciseId === selectedExerciseId ? 'selected' : ''}>
-              ${escapeHtml(ex.name)}（${ex.sessionCount} 課）
+              ${escapeHtml(ex.name)} (${escapeHtml(t('sessionsCount', ex.sessionCount))})
             </option>
           `).join('')}
         </select>
@@ -163,31 +208,31 @@ export function createAnalyticsView(app) {
         <div class="kpi-grid-3 compact-top">
           <div class="kpi-box">
             <div class="kpi-val sky">${bestWeight} kg</div>
-            <div class="kpi-lbl">最高重量</div>
+            <div class="kpi-lbl">${escapeHtml(t('maxWeightLbl'))}</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-val accent">${best1RM} kg</div>
-            <div class="kpi-lbl">最高估算 1RM</div>
+            <div class="kpi-lbl">${escapeHtml(t('best1RMLbl'))}</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-val">${latest ? `${latest.best1RM}` : '-'}</div>
-            <div class="kpi-lbl">最近 1RM</div>
+            <div class="kpi-lbl">${escapeHtml(t('latest1RMLbl'))}</div>
           </div>
         </div>
 
         <div class="chart-legend">
-          <span class="legend-item"><i class="legend-dot dot-orange"></i>估算 1RM（重量 × (1 + 次數/30)）</span>
-          <span class="legend-item"><i class="legend-dot dot-sky"></i>最高重量 (kg)</span>
+          <span class="legend-item"><i class="legend-dot dot-orange"></i>${escapeHtml(t('legend1RM'))}</span>
+          <span class="legend-item"><i class="legend-dot dot-sky"></i>${escapeHtml(t('legendMaxWeight'))}</span>
         </div>
 
         ${renderExerciseLineChart(points)}
 
         <div class="progression-table">
           <div class="prog-row prog-head">
-            <span>日期</span>
-            <span>最佳組</span>
-            <span>最高重</span>
-            <span>估算1RM</span>
+            <span>${escapeHtml(t('colDate'))}</span>
+            <span>${escapeHtml(t('colBestSet'))}</span>
+            <span>${escapeHtml(t('colMaxWeight'))}</span>
+            <span>${escapeHtml(t('colEst1RM'))}</span>
           </div>
           ${recentRows.map((p) => `
             <div class="prog-row">
@@ -206,9 +251,9 @@ export function createAnalyticsView(app) {
     const dayMap = buildCalendarMonthMap(workouts, calYear, calMonth);
     const firstDay = new Date(calYear, calMonth, 1);
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-    // Convert JS Sunday=0..Saturday=6 into Monday=0..Sunday=6
     const startOffset = (firstDay.getDay() + 6) % 7;
     const today = getTodayDateStr();
+    const weekdays = t('weekdays');
 
     let cellsHtml = '';
     for (let i = 0; i < startOffset; i++) {
@@ -221,7 +266,7 @@ export function createAnalyticsView(app) {
       const isToday = dateStr === today;
       const isSelected = dateStr === selectedCalDate;
       const muscleShort = info && info.muscles.length
-        ? info.muscles.slice(0, 2).map((k) => getMuscleLabel(k)).join('·')
+        ? info.muscles.slice(0, getLang() === 'en' ? 1 : 2).map((k) => getMuscleLabel(k)).join('·')
         : '';
 
       cellsHtml += `
@@ -244,33 +289,34 @@ export function createAnalyticsView(app) {
         for (const entry of w.entries || []) {
           const ex = resolveEntryExercise(entry);
           const doneCount = (entry.sets || []).filter((s) => s.completed !== false).length;
-          exNames.push(`${getExerciseDisplayName(ex)}（${doneCount}組）`);
+          exNames.push(t('exSetsTag', getExerciseDisplayName(ex), doneCount));
         }
       }
       const firstWorkoutId = selectedInfo.workouts[0]?.id;
+      const sep = getLang() === 'en' ? ', ' : '、';
       selectedDetailHtml = `
         <div class="cal-day-detail">
           <div class="cal-detail-head">
             <div>
               <strong>${escapeHtml(formatDateCantonese(selectedCalDate))}</strong>
-              <div class="cal-detail-stats">有效組 ${selectedInfo.effectiveSets} 組 · 總噸位 ${formatNumber(selectedInfo.tonnage)} kg</div>
+              <div class="cal-detail-stats">${escapeHtml(t('calStatsLine', selectedInfo.effectiveSets, formatNumber(selectedInfo.tonnage)))}</div>
             </div>
             <button type="button" class="btn btn-sm btn-outline-accent" data-edit-workout-date="${selectedCalDate}" data-edit-workout-id="${escapeHtml(firstWorkoutId || '')}">
-              睇 / 編輯
+              ${escapeHtml(t('viewOrEdit'))}
             </button>
           </div>
           <div class="cal-detail-muscles">
             ${selectedInfo.muscles.map((k) => `<span class="muscle-tag">${escapeHtml(getMuscleLabel(k))}</span>`).join('')}
           </div>
-          <div class="cal-detail-exercises">${escapeHtml(exNames.join('、'))}</div>
+          <div class="cal-detail-exercises">${escapeHtml(exNames.join(sep))}</div>
         </div>
       `;
     } else if (selectedCalDate && selectedCalDate.startsWith(`${calYear}-${String(calMonth + 1).padStart(2, '0')}-`)) {
       selectedDetailHtml = `
         <div class="cal-day-detail cal-rest-day">
           <div class="cal-detail-head">
-            <span><strong>${escapeHtml(formatDateCantonese(selectedCalDate))}</strong> · 休息日，未有訓練記錄</span>
-            <button type="button" class="btn btn-sm btn-secondary" data-edit-workout-date="${selectedCalDate}">補記</button>
+            <span><strong>${escapeHtml(formatDateCantonese(selectedCalDate))}</strong> · ${escapeHtml(t('restDayText'))}</span>
+            <button type="button" class="btn btn-sm btn-secondary" data-edit-workout-date="${selectedCalDate}">${escapeHtml(t('logRetroactively'))}</button>
           </div>
         </div>
       `;
@@ -279,16 +325,16 @@ export function createAnalyticsView(app) {
     return `
       <div class="card analytics-card">
         <div class="card-section-head">
-          <h2 class="section-title">訓練月曆</h2>
+          <h2 class="section-title">${escapeHtml(t('calendarTitle'))}</h2>
           <div class="week-nav">
-            <button type="button" class="btn-mini-nav" data-month-step="-1" aria-label="上個月">‹</button>
-            <span class="week-label">${calYear} 年 ${calMonth + 1} 月</span>
-            <button type="button" class="btn-mini-nav" data-month-step="1" aria-label="下個月">›</button>
+            <button type="button" class="btn-mini-nav" data-month-step="-1" aria-label="${escapeHtml(t('prevMonth'))}">‹</button>
+            <span class="week-label">${escapeHtml(t('monthYearLabel', calYear, calMonth + 1))}</span>
+            <button type="button" class="btn-mini-nav" data-month-step="1" aria-label="${escapeHtml(t('nextMonth'))}">›</button>
           </div>
         </div>
 
         <div class="cal-weekdays">
-          ${WEEKDAY_HEADERS.map((w) => `<span>${w}</span>`).join('')}
+          ${weekdays.map((w) => `<span>${escapeHtml(w)}</span>`).join('')}
         </div>
         <div class="cal-grid">
           ${cellsHtml}
@@ -304,11 +350,12 @@ export function createAnalyticsView(app) {
     containerEl.innerHTML = `
       <section class="view-analytics">
         <header class="page-header">
-          <h1 class="page-title">訓練量分析</h1>
-          <p class="page-subtitle">每週有效組數、總噸位、動作進步同月曆</p>
+          <h1 class="page-title">${escapeHtml(t('analyticsTitle'))}</h1>
+          <p class="page-subtitle">${escapeHtml(t('analyticsSubtitle'))}</p>
         </header>
 
         ${renderWeeklySection(workouts)}
+        ${renderMuscleTrendSection(workouts)}
         ${renderProgressionSection(workouts)}
         ${renderCalendarSection(workouts)}
       </section>
@@ -328,6 +375,20 @@ export function createAnalyticsView(app) {
       const weekBtn = e.target.closest('[data-week-step]');
       if (weekBtn) {
         activeWeekStart = shiftWeek(activeWeekStart, Number(weekBtn.dataset.weekStep));
+        render();
+        return;
+      }
+
+      const trendWeeksBtn = e.target.closest('[data-trend-weeks]');
+      if (trendWeeksBtn) {
+        trendWeeks = Number(trendWeeksBtn.dataset.trendWeeks) === 12 ? 12 : 8;
+        render();
+        return;
+      }
+
+      const trendMuscleBtn = e.target.closest('[data-trend-muscle]');
+      if (trendMuscleBtn) {
+        selectedTrendMuscle = trendMuscleBtn.dataset.trendMuscle;
         render();
         return;
       }

@@ -1,18 +1,20 @@
 /**
- * Wall-clock accurate Rest Timer with Web Audio notification & vibration
- * Works reliably even when mobile Safari/Chrome throttles intervals or sleeps.
+ * Wall-clock accurate Rest Timer with Web Audio notification & vibration.
+ * - Keeps Settings defaultDurationSec strictly separate from activeDurationSec
+ *   so one-off preset taps never overwrite the user's saved default.
+ * - Unlocks Web Audio (including iOS Safari silent-buffer unlock) on timer start.
  */
 
 class RestTimer {
   constructor() {
-    this.durationSec = 90;
+    this.defaultDurationSec = 90;
+    this.activeDurationSec = 90;
     this.remainingMs = 0;
     this.endTime = null;
     this.running = false;
     this.finished = false;
     this.soundEnabled = true;
     this.vibrateEnabled = true;
-    this._raf = null;
     this._interval = null;
     this._listeners = new Set();
     this._audioCtx = null;
@@ -26,7 +28,10 @@ class RestTimer {
 
   configure({ defaultRestSeconds, restTimerSound, restTimerVibrate }) {
     if (Number.isFinite(defaultRestSeconds) && defaultRestSeconds >= 10) {
-      this.durationSec = Math.round(defaultRestSeconds);
+      this.defaultDurationSec = Math.round(defaultRestSeconds);
+      if (!this.running) {
+        this.activeDurationSec = this.defaultDurationSec;
+      }
     }
     if (typeof restTimerSound === 'boolean') this.soundEnabled = restTimerSound;
     if (typeof restTimerVibrate === 'boolean') this.vibrateEnabled = restTimerVibrate;
@@ -41,45 +46,64 @@ class RestTimer {
 
   getState() {
     const remainingSec = Math.max(0, Math.ceil(this.remainingMs / 1000));
-    const totalMs = Math.max(1000, this.durationSec * 1000);
+    const totalMs = Math.max(1000, this.activeDurationSec * 1000);
     const progress = this.running || this.remainingMs > 0
       ? Math.max(0, Math.min(1, 1 - this.remainingMs / totalMs))
       : 0;
     return {
       running: this.running,
       finished: this.finished,
-      durationSec: this.durationSec,
+      defaultDurationSec: this.defaultDurationSec,
+      activeDurationSec: this.activeDurationSec,
+      durationSec: this.defaultDurationSec,
       remainingSec,
       progress
     };
   }
 
-  start(seconds = this.durationSec) {
-    const sec = Math.max(5, Math.round(Number(seconds) || this.durationSec));
-    this.durationSec = sec;
+  /**
+   * Call synchronously inside a user tap/click handler so iOS Safari & mobile Chrome
+   * unlock Web Audio before any async storage work runs.
+   */
+  unlockAudio() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!this._audioCtx) this._audioCtx = new Ctx();
+      const ctx = this._audioCtx;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      // Play a 1-sample silent buffer to reliably unlock audio output on iOS Safari
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {
+      // ignore audio unlock errors
+    }
+  }
+
+  start(seconds = this.defaultDurationSec) {
+    const sec = Math.max(5, Math.round(Number(seconds) || this.defaultDurationSec));
+    // Only update activeDurationSec for this rest session; defaultDurationSec stays untouched
+    this.activeDurationSec = sec;
     this.remainingMs = sec * 1000;
     this.endTime = Date.now() + this.remainingMs;
     this.running = true;
     this.finished = false;
-    this._unlockAudio();
+    this.unlockAudio();
     this._startLoop();
     this._emit();
   }
 
   adjust(deltaSec) {
-    if (!this.running && this.remainingMs <= 0) {
-      this.durationSec = Math.max(15, Math.min(600, this.durationSec + deltaSec));
-      this._emit();
-      return;
-    }
+    if (!this.running || !this.endTime) return;
     const deltaMs = deltaSec * 1000;
-    if (this.running && this.endTime) {
-      this.endTime = Math.max(Date.now() + 1000, this.endTime + deltaMs);
-      this.remainingMs = this.endTime - Date.now();
-      this.durationSec = Math.max(this.durationSec, Math.ceil(this.remainingMs / 1000));
-    } else {
-      this.remainingMs = Math.max(0, this.remainingMs + deltaMs);
-    }
+    this.endTime = Math.max(Date.now() + 1000, this.endTime + deltaMs);
+    this.remainingMs = this.endTime - Date.now();
+    this.activeDurationSec = Math.max(this.activeDurationSec, Math.ceil(this.remainingMs / 1000));
     this._emit();
   }
 
@@ -88,6 +112,7 @@ class RestTimer {
     this.finished = false;
     this.remainingMs = 0;
     this.endTime = null;
+    this.activeDurationSec = this.defaultDurationSec;
     this._stopLoop();
     this._emit();
   }
@@ -121,25 +146,12 @@ class RestTimer {
     this._emit();
   }
 
-  _unlockAudio() {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!this._audioCtx) this._audioCtx = new Ctx();
-      if (this._audioCtx.state === 'suspended') {
-        this._audioCtx.resume().catch(() => {});
-      }
-    } catch {
-      // ignore
-    }
-  }
-
   _notifyFinished() {
-    if (this.vibrateEnabled && typeof navigator !== 'undefined' && navigator.vibrate) {
+    if (this.vibrateEnabled && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       try {
-        navigator.vibrate([180, 90, 180, 90, 260]);
+        navigator.vibrate([200, 100, 200, 100, 300]);
       } catch {
-        // ignore
+        // ignore unsupported vibration
       }
     }
     if (this.soundEnabled) {
@@ -163,12 +175,12 @@ class RestTimer {
         osc.frequency.value = freq;
         const start = ctx.currentTime + i * 0.18;
         gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.24, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.17);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(start);
-        osc.stop(start + 0.17);
+        osc.stop(start + 0.18);
       });
     } catch {
       // ignore audio playback restrictions

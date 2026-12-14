@@ -1,11 +1,14 @@
 /**
- * Shared UI helpers: HTML escaping, Cantonese date labels, toast, custom modal & confirm dialog
+ * Shared UI helpers: HTML escaping, bilingual date labels, toast, custom confirm dialog
  */
 
 import { parseLocalDate } from './analytics.js';
 import { getTodayDateStr } from './db.js';
+import { getLang, t } from './i18n.js';
 
 const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六'];
+const WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -19,21 +22,29 @@ export function escapeHtml(str) {
 export function formatDateCantonese(dateStr) {
   if (!dateStr) return '';
   const d = parseLocalDate(dateStr);
-  const wd = WEEKDAYS_ZH[d.getDay()];
   const m = d.getMonth() + 1;
   const day = d.getDate();
+  const y = d.getFullYear();
+  const curY = new Date().getFullYear();
   const today = getTodayDateStr();
+
+  if (getLang() === 'en') {
+    const wd = WEEKDAYS_EN[d.getDay()];
+    const mon = MONTHS_EN[d.getMonth()];
+    if (dateStr === today) return `Today · ${mon} ${day} (${wd})`;
+    return y === curY ? `${mon} ${day} (${wd})` : `${mon} ${day}, ${y} (${wd})`;
+  }
+
+  const wd = WEEKDAYS_ZH[d.getDay()];
   if (dateStr === today) {
     return `今日 · ${m}月${day}日 (${wd})`;
   }
-  const y = d.getFullYear();
-  const curY = new Date().getFullYear();
   return y === curY ? `${m}月${day}日 (${wd})` : `${y}年${m}月${day}日 (${wd})`;
 }
 
 export function formatNumber(n) {
   const num = Number(n) || 0;
-  return num.toLocaleString('zh-HK', { maximumFractionDigits: 1 });
+  return num.toLocaleString(getLang() === 'en' ? 'en-US' : 'zh-HK', { maximumFractionDigits: 1 });
 }
 
 export function shiftDateStr(dateStr, deltaDays) {
@@ -61,10 +72,10 @@ export function showToast(message, type = 'info') {
  * Custom mobile-friendly confirmation modal (replaces window.confirm)
  */
 export function showConfirmDialog({
-  title = '確認操作',
+  title = t('confirm'),
   message = '',
-  confirmText = '確認',
-  cancelText = '取消',
+  confirmText = t('confirm'),
+  cancelText = t('cancel'),
   danger = false
 }) {
   return new Promise((resolve) => {

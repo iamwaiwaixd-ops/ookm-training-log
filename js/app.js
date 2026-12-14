@@ -5,11 +5,19 @@
 import { db } from './db.js';
 import { exerciseLibrary } from './exercises.js';
 import { restTimer } from './timer.js';
+import { setLang, t } from './i18n.js';
 import { createTodayView } from './views/today.js';
 import { createAnalyticsView } from './views/analytics.js';
 import { createHistoryView } from './views/history.js';
 import { createSettingsView } from './views/settings.js';
 import { showToast } from './ui.js';
+
+const TAB_LABEL_KEYS = {
+  today: 'navToday',
+  analytics: 'navAnalytics',
+  history: 'navHistory',
+  settings: 'navSettings'
+};
 
 const app = {
   state: {
@@ -20,12 +28,22 @@ const app = {
   views: {},
   currentView: null,
 
+  updateNavLabels() {
+    document.querySelectorAll('.bottom-nav-btn[data-tab]').forEach((btn) => {
+      const key = TAB_LABEL_KEYS[btn.dataset.tab];
+      const span = btn.querySelector('span');
+      if (key && span) span.textContent = t(key);
+    });
+  },
+
   async refreshWorkoutsCache() {
     this.state.workouts = await db.getWorkouts();
   },
 
   async updateSettings(partial) {
     this.state.settings = await db.saveSettings(partial);
+    setLang(this.state.settings.language);
+    this.updateNavLabels();
     restTimer.configure(this.state.settings);
   },
 
@@ -37,6 +55,8 @@ const app = {
     ]);
     this.state.settings = settings;
     this.state.workouts = workouts;
+    setLang(settings.language);
+    this.updateNavLabels();
     exerciseLibrary.setCustomExercises(customExercises);
     restTimer.configure(settings);
   },
@@ -74,6 +94,9 @@ async function bootstrap() {
       db.getCustomExercises()
     ]);
 
+    setLang(settings.language);
+    app.updateNavLabels();
+
     await exerciseLibrary.load(customExercises);
 
     app.state.settings = settings;
@@ -99,8 +122,8 @@ async function bootstrap() {
     console.error('App init failed:', err);
     main.innerHTML = `
       <div class="card empty-state">
-        <h2 class="empty-title">載入失敗</h2>
-        <p class="empty-desc">請重新整理頁面。如果係直接雙擊 HTML 開啟，請改用本地伺服器或 HTTPS 網址開啟 PWA。</p>
+        <h2 class="empty-title">${t('loadErrorTitle')}</h2>
+        <p class="empty-desc">${t('loadErrorDesc')}</p>
       </div>
     `;
   }
@@ -115,7 +138,7 @@ function registerServiceWorker() {
         if (!nw) return;
         nw.addEventListener('statechange', () => {
           if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            showToast('已有新版本，下次重開自動更新');
+            showToast(t('swNewVersion'));
           }
         });
       });
