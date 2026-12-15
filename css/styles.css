@@ -1454,6 +1454,98 @@ a {
   color: #111;
 }
 
+/* Tension Profile Filter Chips & Badges */
+.tension-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.chip-tension-lengthened.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #09130D;
+}
+.chip-tension-mid.active {
+  background: var(--sky);
+  border-color: var(--sky);
+  color: #08131A;
+}
+.chip-tension-shortened.active {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #141004;
+}
+
+.tension-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.tension-lengthened {
+  background: var(--green-soft);
+  color: #4ADE80;
+}
+.tension-mid {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7DD3FC;
+}
+.tension-shortened {
+  background: var(--amber-soft);
+  color: #FDE047;
+}
+.tension-unclassified {
+  background: var(--surface-3);
+  color: var(--text-dim);
+}
+
+.picker-group-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.picker-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--border-strong);
+}
+.tension-head-lengthened {
+  border-left-color: var(--green);
+  color: #4ADE80;
+}
+.tension-head-mid {
+  border-left-color: var(--sky);
+  color: #7DD3FC;
+}
+.tension-head-shortened {
+  border-left-color: var(--amber);
+  color: #FDE047;
+}
+.tension-head-unclassified {
+  border-left-color: var(--text-dim);
+  color: var(--text-muted);
+}
+.picker-group-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.picker-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .picker-count-bar {
   font-size: 11px;
   color: var(--text-dim);

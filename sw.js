@@ -4,7 +4,7 @@
  * runs 100% offline with zero external network dependencies.
  */
 
-const CACHE_NAME = 'ookm-volume-tracker-v2';
+const CACHE_NAME = 'ookm-volume-tracker-v3';
 
 const PRECACHE_ASSETS = [
   './',

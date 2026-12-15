@@ -33,6 +33,19 @@ const EQUIP_EN_MAP = {
   '壺鈴': 'Kettlebell'
 };
 
+export const TENSION_TYPES = [
+  { key: 'lengthened', i18nKey: 'tensionLengthened', zh: '拉長位', en: 'Lengthened' },
+  { key: 'mid',        i18nKey: 'tensionMid',        zh: '中段',   en: 'Mid-Range' },
+  { key: 'shortened',  i18nKey: 'tensionShortened',  zh: '縮短位', en: 'Shortened' }
+];
+
+export const TENSION_MAP = Object.fromEntries(TENSION_TYPES.map((item) => [item.key, item]));
+
+export function getTensionLabel(key) {
+  const item = TENSION_MAP[key];
+  return item ? t(item.i18nKey) : t('tensionUnclassified');
+}
+
 export function getMuscleLabel(key, lang = getLang()) {
   const m = MUSCLE_MAP[key];
   if (!m) return key;
@@ -103,13 +116,18 @@ class ExerciseLibrary {
     const equipSearchTokens = equip
       .map((e) => `${e} ${this.equipmentLabelsZh[e] || ''} ${EQUIP_EN_MAP[e] || ''}`)
       .join(' ');
+    const tensionKey = TENSION_MAP[ex.lengthened_tension] ? ex.lengthened_tension : null;
+    const tensionSearchTokens = tensionKey
+      ? `${tensionKey} ${TENSION_MAP[tensionKey].zh} ${TENSION_MAP[tensionKey].en}`
+      : '';
 
     return {
       ...ex,
+      lengthened_tension: tensionKey,
       primaryMuscles: primary,
       secondaryMuscles: secondary,
       equipment: equip,
-      _searchHaystack: `${ex.nameZh || ''} ${ex.nameEn || ''} ${muscleSearchTokens} ${equipSearchTokens}`.toLowerCase()
+      _searchHaystack: `${ex.nameZh || ''} ${ex.nameEn || ''} ${muscleSearchTokens} ${equipSearchTokens} ${tensionSearchTokens}`.toLowerCase()
     };
   }
 
@@ -147,7 +165,7 @@ class ExerciseLibrary {
     return dedupeArray(labels).join(' / ');
   }
 
-  search({ query = '', muscle = 'all', limit = 120 } = {}) {
+  search({ query = '', muscle = 'all', tension = 'all', limit = 120 } = {}) {
     const q = query.trim().toLowerCase();
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
     const all = this.getAll();
@@ -158,6 +176,9 @@ class ExerciseLibrary {
       const ex = all[i];
       if (muscle && muscle !== 'all') {
         if (!ex.primaryMuscles.includes(muscle)) continue;
+      }
+      if (tension && tension !== 'all') {
+        if (ex.lengthened_tension !== tension) continue;
       }
 
       if (terms.length > 0) {

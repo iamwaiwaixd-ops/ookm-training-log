@@ -13,8 +13,10 @@
 import { db, generateId, getTodayDateStr } from '../db.js';
 import {
   MUSCLE_GROUPS,
+  TENSION_TYPES,
   exerciseLibrary,
   getMuscleLabel,
+  getTensionLabel,
   getExerciseDisplayName,
   getExerciseSecondaryName
 } from '../exercises.js';
@@ -322,6 +324,7 @@ export function createTodayView(app) {
 
     let searchQuery = '';
     let selectedMuscle = 'all';
+    let selectedTension = 'all';
 
     backdrop.innerHTML = `
       <div class="bottom-sheet picker-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('pickExerciseTitle'))}">
@@ -350,6 +353,13 @@ export function createTodayView(app) {
           `).join('')}
         </div>
 
+        <div class="tension-chips-wrap" id="picker-tension-chips" aria-label="${escapeHtml(t('tensionFilterLabel'))}">
+          <button type="button" class="chip chip-tension active" data-tension="all">${escapeHtml(t('tensionAll'))}</button>
+          ${TENSION_TYPES.map((tt) => `
+            <button type="button" class="chip chip-tension chip-tension-${tt.key}" data-tension="${tt.key}">${escapeHtml(getTensionLabel(tt.key))}</button>
+          `).join('')}
+        </div>
+
         <div class="picker-count-bar" id="picker-count-bar"></div>
         <div class="picker-list" id="picker-results"></div>
         <div class="picker-footer-attr">
@@ -362,56 +372,97 @@ export function createTodayView(app) {
     const countEl = backdrop.querySelector('#picker-count-bar');
     const searchInput = backdrop.querySelector('#picker-search-input');
     const chipsWrap = backdrop.querySelector('#picker-muscle-chips');
+    const tensionWrap = backdrop.querySelector('#picker-tension-chips');
+
+    const renderPickerItem = (ex) => {
+      const displayName = getExerciseDisplayName(ex);
+      const subName = getExerciseSecondaryName(ex);
+      const primaryUnique = Array.from(new Set(ex.primaryMuscles || []));
+      const primarySet = new Set(primaryUnique);
+      const secondaryUnique = Array.from(new Set(ex.secondaryMuscles || [])).filter((k) => !primarySet.has(k));
+
+      const primaryTags = primaryUnique
+        .map((k) => `<span class="muscle-tag">${escapeHtml(getMuscleLabel(k))}</span>`)
+        .join('');
+      const secondaryTags = secondaryUnique
+        .map((k) => `<span class="muscle-tag secondary">${escapeHtml(getMuscleLabel(k))}</span>`)
+        .join('');
+      const tensionCls = ex.lengthened_tension ? `tension-${ex.lengthened_tension}` : 'tension-unclassified';
+      const tensionTag = `<span class="tension-badge ${tensionCls}">${escapeHtml(getTensionLabel(ex.lengthened_tension))}</span>`;
+      const equipText = exerciseLibrary.formatEquipment(ex.equipment);
+
+      return `
+        <button type="button" class="picker-item" data-exercise-id="${escapeHtml(ex.id)}">
+          <div class="picker-item-main">
+            <div class="picker-item-title">
+              ${escapeHtml(displayName)}
+              ${ex.source === 'custom' ? `<span class="custom-badge">${escapeHtml(t('customBadge'))}</span>` : ''}
+            </div>
+            ${subName ? `<div class="picker-item-en">${escapeHtml(subName)}</div>` : ''}
+            <div class="picker-item-tags">
+              ${tensionTag}
+              ${primaryTags}
+              ${secondaryTags}
+              <span class="equip-tag">${escapeHtml(equipText)}</span>
+            </div>
+          </div>
+          <span class="picker-item-add">＋</span>
+        </button>
+      `;
+    };
 
     const renderList = () => {
-      const items = exerciseLibrary.search({ query: searchQuery, muscle: selectedMuscle, limit: 150 });
-      countEl.textContent = searchQuery || selectedMuscle !== 'all'
-        ? t('foundCount', items.length, items.length === 150)
+      const groupByTension = selectedMuscle !== 'all' && selectedTension === 'all' && !searchQuery.trim();
+      const limit = groupByTension ? 260 : 150;
+      const items = exerciseLibrary.search({
+        query: searchQuery,
+        muscle: selectedMuscle,
+        tension: selectedTension,
+        limit
+      });
+      countEl.textContent = searchQuery || selectedMuscle !== 'all' || selectedTension !== 'all'
+        ? t('foundCount', items.length, items.length === limit)
         : t('totalCount', exerciseLibrary.getAll().length);
 
       if (items.length === 0) {
         resultsEl.innerHTML = `
           <div class="picker-empty">
-            <p>${escapeHtml(t('noSearchMatch', searchQuery))}</p>
+            <p>${escapeHtml(t('noSearchMatch', searchQuery || getTensionLabel(selectedTension)))}</p>
             <button type="button" class="btn btn-primary" data-action="open-custom">${escapeHtml(t('createThisExercise'))}</button>
           </div>
         `;
         return;
       }
 
-      resultsEl.innerHTML = items.map((ex) => {
-        const displayName = getExerciseDisplayName(ex);
-        const subName = getExerciseSecondaryName(ex);
-        const primaryUnique = Array.from(new Set(ex.primaryMuscles || []));
-        const primarySet = new Set(primaryUnique);
-        const secondaryUnique = Array.from(new Set(ex.secondaryMuscles || [])).filter((k) => !primarySet.has(k));
-
-        const primaryTags = primaryUnique
-          .map((k) => `<span class="muscle-tag">${escapeHtml(getMuscleLabel(k))}</span>`)
-          .join('');
-        const secondaryTags = secondaryUnique
-          .map((k) => `<span class="muscle-tag secondary">${escapeHtml(getMuscleLabel(k))}</span>`)
-          .join('');
-        const equipText = exerciseLibrary.formatEquipment(ex.equipment);
-
-        return `
-          <button type="button" class="picker-item" data-exercise-id="${escapeHtml(ex.id)}">
-            <div class="picker-item-main">
-              <div class="picker-item-title">
-                ${escapeHtml(displayName)}
-                ${ex.source === 'custom' ? `<span class="custom-badge">${escapeHtml(t('customBadge'))}</span>` : ''}
+      if (groupByTension) {
+        const buckets = { lengthened: [], mid: [], shortened: [], unclassified: [] };
+        for (const ex of items) {
+          const key = ex.lengthened_tension && buckets[ex.lengthened_tension] ? ex.lengthened_tension : 'unclassified';
+          buckets[key].push(ex);
+        }
+        const order = [
+          { key: 'lengthened', label: getTensionLabel('lengthened') },
+          { key: 'mid', label: getTensionLabel('mid') },
+          { key: 'shortened', label: getTensionLabel('shortened') },
+          { key: 'unclassified', label: getTensionLabel(null) }
+        ];
+        resultsEl.innerHTML = order
+          .filter((g) => buckets[g.key].length > 0)
+          .map((g) => `
+            <div class="picker-group-section" data-tension-group="${g.key}">
+              <div class="picker-group-head tension-head-${g.key}">
+                <span>${escapeHtml(g.label)}</span>
+                <span class="picker-group-count">${buckets[g.key].length}</span>
               </div>
-              ${subName ? `<div class="picker-item-en">${escapeHtml(subName)}</div>` : ''}
-              <div class="picker-item-tags">
-                ${primaryTags}
-                ${secondaryTags}
-                <span class="equip-tag">${escapeHtml(equipText)}</span>
+              <div class="picker-group-items">
+                ${buckets[g.key].map(renderPickerItem).join('')}
               </div>
             </div>
-            <span class="picker-item-add">＋</span>
-          </button>
-        `;
-      }).join('');
+          `).join('');
+        return;
+      }
+
+      resultsEl.innerHTML = items.map(renderPickerItem).join('');
     };
 
     const closeModal = () => backdrop.remove();
@@ -426,6 +477,14 @@ export function createTodayView(app) {
       if (!chip) return;
       selectedMuscle = chip.dataset.muscle;
       chipsWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
+      renderList();
+    });
+
+    tensionWrap.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip[data-tension]');
+      if (!chip) return;
+      selectedTension = chip.dataset.tension;
+      tensionWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
       renderList();
     });
 
