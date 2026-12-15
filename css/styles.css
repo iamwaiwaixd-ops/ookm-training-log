@@ -1454,14 +1454,32 @@ a {
   color: #111;
 }
 
-/* Tension Profile Filter Chips & Badges */
-.tension-chips-wrap {
+/* Dual Tension Position + Resistance Profile Filter Rows & Badges */
+.picker-filter-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+  width: 100%;
+  max-width: 100%;
+}
+.picker-filter-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.tension-chips-wrap,
+.profile-chips-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  gap: 5px;
+  width: 100%;
+}
+.chip-sm {
+  padding: 5px 9px;
+  font-size: 11.5px;
 }
 .chip-tension-lengthened.active {
   background: var(--green);
@@ -1479,10 +1497,32 @@ a {
   color: #141004;
 }
 
-.tension-badge {
-  font-size: 11px;
+.chip-profile-descending.active {
+  background: #A78BFA;
+  border-color: #A78BFA;
+  color: #120B24;
+}
+.chip-profile-overall.active {
+  background: #2DD4BF;
+  border-color: #2DD4BF;
+  color: #061A17;
+}
+.chip-profile-ascending.active {
+  background: #FB7185;
+  border-color: #FB7185;
+  color: #21070C;
+}
+.chip-profile-unclassified.active {
+  background: #71717A;
+  border-color: #71717A;
+  color: #FFFFFF;
+}
+
+.tension-badge,
+.profile-badge {
+  font-size: 10.5px;
   font-weight: 800;
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 6px;
 }
 .tension-lengthened {
@@ -1498,6 +1538,23 @@ a {
   color: #FDE047;
 }
 .tension-unclassified {
+  background: var(--surface-3);
+  color: var(--text-dim);
+}
+
+.profile-descending {
+  background: rgba(167, 139, 250, 0.18);
+  color: #C4B5FD;
+}
+.profile-overall {
+  background: rgba(45, 212, 191, 0.16);
+  color: #5EEAD4;
+}
+.profile-ascending {
+  background: rgba(251, 113, 133, 0.18);
+  color: #FDA4AF;
+}
+.profile-unclassified {
   background: var(--surface-3);
   color: var(--text-dim);
 }

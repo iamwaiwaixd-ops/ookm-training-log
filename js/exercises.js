@@ -35,15 +35,29 @@ const EQUIP_EN_MAP = {
 
 export const TENSION_TYPES = [
   { key: 'lengthened', i18nKey: 'tensionLengthened', zh: '拉長位', en: 'Lengthened' },
-  { key: 'mid',        i18nKey: 'tensionMid',        zh: '中段',   en: 'Mid-Range' },
+  { key: 'mid',        i18nKey: 'tensionMid',        zh: '整體位', en: 'Overall' },
   { key: 'shortened',  i18nKey: 'tensionShortened',  zh: '縮短位', en: 'Shortened' }
 ];
 
 export const TENSION_MAP = Object.fromEntries(TENSION_TYPES.map((item) => [item.key, item]));
 
+export const RESISTANCE_PROFILES = [
+  { key: 'descending',   i18nKey: 'profileDescending',   zh: '下降型', en: 'Descending' },
+  { key: 'overall',      i18nKey: 'profileOverall',      zh: '整體型', en: 'Overall' },
+  { key: 'ascending',    i18nKey: 'profileAscending',    zh: '上升型', en: 'Ascending' },
+  { key: 'unclassified', i18nKey: 'profileUnclassified', zh: '未分類', en: 'Unclassified' }
+];
+
+export const RESISTANCE_PROFILE_MAP = Object.fromEntries(RESISTANCE_PROFILES.map((item) => [item.key, item]));
+
 export function getTensionLabel(key) {
   const item = TENSION_MAP[key];
   return item ? t(item.i18nKey) : t('tensionUnclassified');
+}
+
+export function getResistanceProfileLabel(key) {
+  const item = RESISTANCE_PROFILE_MAP[key];
+  return item ? t(item.i18nKey) : t('profileUnclassified');
 }
 
 export function getMuscleLabel(key, lang = getLang()) {
@@ -120,14 +134,17 @@ class ExerciseLibrary {
     const tensionSearchTokens = tensionKey
       ? `${tensionKey} ${TENSION_MAP[tensionKey].zh} ${TENSION_MAP[tensionKey].en}`
       : '';
+    const profileKey = RESISTANCE_PROFILE_MAP[ex.resistance_profile] ? ex.resistance_profile : 'unclassified';
+    const profileSearchTokens = `${profileKey} ${RESISTANCE_PROFILE_MAP[profileKey].zh} ${RESISTANCE_PROFILE_MAP[profileKey].en}`;
 
     return {
       ...ex,
       lengthened_tension: tensionKey,
+      resistance_profile: profileKey,
       primaryMuscles: primary,
       secondaryMuscles: secondary,
       equipment: equip,
-      _searchHaystack: `${ex.nameZh || ''} ${ex.nameEn || ''} ${muscleSearchTokens} ${equipSearchTokens} ${tensionSearchTokens}`.toLowerCase()
+      _searchHaystack: `${ex.nameZh || ''} ${ex.nameEn || ''} ${muscleSearchTokens} ${equipSearchTokens} ${tensionSearchTokens} ${profileSearchTokens}`.toLowerCase()
     };
   }
 
@@ -165,7 +182,7 @@ class ExerciseLibrary {
     return dedupeArray(labels).join(' / ');
   }
 
-  search({ query = '', muscle = 'all', tension = 'all', limit = 120 } = {}) {
+  search({ query = '', muscle = 'all', tension = 'all', profile = 'all', limit = 120 } = {}) {
     const q = query.trim().toLowerCase();
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
     const all = this.getAll();
@@ -179,6 +196,9 @@ class ExerciseLibrary {
       }
       if (tension && tension !== 'all') {
         if (ex.lengthened_tension !== tension) continue;
+      }
+      if (profile && profile !== 'all') {
+        if ((ex.resistance_profile || 'unclassified') !== profile) continue;
       }
 
       if (terms.length > 0) {

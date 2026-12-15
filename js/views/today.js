@@ -14,9 +14,11 @@ import { db, generateId, getTodayDateStr } from '../db.js';
 import {
   MUSCLE_GROUPS,
   TENSION_TYPES,
+  RESISTANCE_PROFILES,
   exerciseLibrary,
   getMuscleLabel,
   getTensionLabel,
+  getResistanceProfileLabel,
   getExerciseDisplayName,
   getExerciseSecondaryName
 } from '../exercises.js';
@@ -325,6 +327,7 @@ export function createTodayView(app) {
     let searchQuery = '';
     let selectedMuscle = 'all';
     let selectedTension = 'all';
+    let selectedProfile = 'all';
 
     backdrop.innerHTML = `
       <div class="bottom-sheet picker-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('pickExerciseTitle'))}">
@@ -353,11 +356,24 @@ export function createTodayView(app) {
           `).join('')}
         </div>
 
-        <div class="tension-chips-wrap" id="picker-tension-chips" aria-label="${escapeHtml(t('tensionFilterLabel'))}">
-          <button type="button" class="chip chip-tension active" data-tension="all">${escapeHtml(t('tensionAll'))}</button>
-          ${TENSION_TYPES.map((tt) => `
-            <button type="button" class="chip chip-tension chip-tension-${tt.key}" data-tension="${tt.key}">${escapeHtml(getTensionLabel(tt.key))}</button>
-          `).join('')}
+        <div class="picker-filter-row">
+          <span class="picker-filter-label">${escapeHtml(t('tensionFilterLabel'))}</span>
+          <div class="tension-chips-wrap" id="picker-tension-chips" aria-label="${escapeHtml(t('tensionFilterLabel'))}">
+            <button type="button" class="chip chip-sm chip-tension active" data-tension="all">${escapeHtml(t('tensionAll'))}</button>
+            ${TENSION_TYPES.map((tt) => `
+              <button type="button" class="chip chip-sm chip-tension chip-tension-${tt.key}" data-tension="${tt.key}">${escapeHtml(getTensionLabel(tt.key))}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="picker-filter-row">
+          <span class="picker-filter-label">${escapeHtml(t('profileFilterLabel'))}</span>
+          <div class="profile-chips-wrap" id="picker-profile-chips" aria-label="${escapeHtml(t('profileFilterLabel'))}">
+            <button type="button" class="chip chip-sm chip-profile active" data-profile="all">${escapeHtml(t('profileAll'))}</button>
+            ${RESISTANCE_PROFILES.map((rp) => `
+              <button type="button" class="chip chip-sm chip-profile chip-profile-${rp.key}" data-profile="${rp.key}">${escapeHtml(getResistanceProfileLabel(rp.key))}</button>
+            `).join('')}
+          </div>
         </div>
 
         <div class="picker-count-bar" id="picker-count-bar"></div>
@@ -373,6 +389,7 @@ export function createTodayView(app) {
     const searchInput = backdrop.querySelector('#picker-search-input');
     const chipsWrap = backdrop.querySelector('#picker-muscle-chips');
     const tensionWrap = backdrop.querySelector('#picker-tension-chips');
+    const profileWrap = backdrop.querySelector('#picker-profile-chips');
 
     const renderPickerItem = (ex) => {
       const displayName = getExerciseDisplayName(ex);
@@ -389,6 +406,8 @@ export function createTodayView(app) {
         .join('');
       const tensionCls = ex.lengthened_tension ? `tension-${ex.lengthened_tension}` : 'tension-unclassified';
       const tensionTag = `<span class="tension-badge ${tensionCls}">${escapeHtml(getTensionLabel(ex.lengthened_tension))}</span>`;
+      const profileKey = ex.resistance_profile || 'unclassified';
+      const profileTag = `<span class="profile-badge profile-${profileKey}">${escapeHtml(getResistanceProfileLabel(profileKey))}</span>`;
       const equipText = exerciseLibrary.formatEquipment(ex.equipment);
 
       return `
@@ -401,6 +420,7 @@ export function createTodayView(app) {
             ${subName ? `<div class="picker-item-en">${escapeHtml(subName)}</div>` : ''}
             <div class="picker-item-tags">
               ${tensionTag}
+              ${profileTag}
               ${primaryTags}
               ${secondaryTags}
               <span class="equip-tag">${escapeHtml(equipText)}</span>
@@ -412,22 +432,25 @@ export function createTodayView(app) {
     };
 
     const renderList = () => {
-      const groupByTension = selectedMuscle !== 'all' && selectedTension === 'all' && !searchQuery.trim();
+      const groupByTension = selectedMuscle !== 'all' && selectedTension === 'all' && selectedProfile === 'all' && !searchQuery.trim();
       const limit = groupByTension ? 260 : 150;
       const items = exerciseLibrary.search({
         query: searchQuery,
         muscle: selectedMuscle,
         tension: selectedTension,
+        profile: selectedProfile,
         limit
       });
-      countEl.textContent = searchQuery || selectedMuscle !== 'all' || selectedTension !== 'all'
+      countEl.textContent = searchQuery || selectedMuscle !== 'all' || selectedTension !== 'all' || selectedProfile !== 'all'
         ? t('foundCount', items.length, items.length === limit)
         : t('totalCount', exerciseLibrary.getAll().length);
 
       if (items.length === 0) {
+        const emptyHint = searchQuery
+          || (selectedProfile !== 'all' ? getResistanceProfileLabel(selectedProfile) : getTensionLabel(selectedTension));
         resultsEl.innerHTML = `
           <div class="picker-empty">
-            <p>${escapeHtml(t('noSearchMatch', searchQuery || getTensionLabel(selectedTension)))}</p>
+            <p>${escapeHtml(t('noSearchMatch', emptyHint))}</p>
             <button type="button" class="btn btn-primary" data-action="open-custom">${escapeHtml(t('createThisExercise'))}</button>
           </div>
         `;
@@ -485,6 +508,14 @@ export function createTodayView(app) {
       if (!chip) return;
       selectedTension = chip.dataset.tension;
       tensionWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
+      renderList();
+    });
+
+    profileWrap.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip[data-profile]');
+      if (!chip) return;
+      selectedProfile = chip.dataset.profile;
+      profileWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
       renderList();
     });
 
