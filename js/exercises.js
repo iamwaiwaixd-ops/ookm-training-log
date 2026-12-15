@@ -6,6 +6,7 @@
  */
 
 import { getLang, t } from './i18n.js';
+import { getMuscleSimId } from './muscle-sim-map.js';
 
 export const MUSCLE_GROUPS = [
   { key: 'chest',      label: '胸',    en: 'Chest' },
@@ -139,6 +140,7 @@ class ExerciseLibrary {
 
     return {
       ...ex,
+      muscle_sim_id: ex.muscle_sim_id || getMuscleSimId(ex.id),
       lengthened_tension: tensionKey,
       resistance_profile: profileKey,
       primaryMuscles: primary,
@@ -157,6 +159,7 @@ class ExerciseLibrary {
       const secondary = dedupeArray(snapshot.secondaryMuscles).filter((k) => !primarySet.has(k));
       return {
         id,
+        muscle_sim_id: getMuscleSimId(id),
         nameEn: snapshot.nameEn || '',
         nameZh: snapshot.nameZh || null,
         primaryMuscles: primary,

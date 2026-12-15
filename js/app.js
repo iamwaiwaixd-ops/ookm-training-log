@@ -116,7 +116,17 @@ async function bootstrap() {
       app.navigate(btn.dataset.tab);
     });
 
-    await app.navigate('today');
+    let todayParams = {};
+    try {
+      const qEx = new URLSearchParams(window.location.search).get('exercise');
+      if (qEx && exerciseLibrary.getById(qEx.trim())) {
+        todayParams = { highlightExerciseId: qEx.trim() };
+      }
+    } catch {
+      // Ignore malformed query string and load home normally
+    }
+
+    await app.navigate('today', todayParams);
     registerServiceWorker();
   } catch (err) {
     console.error('App init failed:', err);

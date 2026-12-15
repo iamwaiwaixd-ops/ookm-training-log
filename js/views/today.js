@@ -25,6 +25,7 @@ import {
 import { calcWorkoutSummary, resolveEntryExercise } from '../analytics.js';
 import { restTimer, formatSeconds } from '../timer.js';
 import { getLang, t } from '../i18n.js';
+import { getMuscleSimUrl } from '../muscle-sim-map.js';
 import {
   escapeHtml,
   formatDateCantonese,
@@ -201,6 +202,7 @@ export function createTodayView(app) {
     const uniquePrimary = Array.from(new Set(ex?.primaryMuscles || []));
     const muscles = uniquePrimary.map((k) => `<span class="muscle-tag">${escapeHtml(getMuscleLabel(k))}</span>`).join('');
     const equip = exerciseLibrary.formatEquipment(ex?.equipment);
+    const simUrl = getMuscleSimUrl(ex?.id || entry.exerciseId);
     const lastBest = findLastSessionBestSet(entry.exerciseId);
     const hasSets = entry.sets.length > 0;
 
@@ -263,6 +265,7 @@ export function createTodayView(app) {
             <div class="exercise-meta">
               ${muscles}
               <span class="equip-tag">${escapeHtml(equip)}</span>
+              ${simUrl ? `<a class="muscle-sim-link" href="${escapeHtml(simUrl)}" target="_blank" rel="noopener">${escapeHtml(t('openMuscleSim'))}</a>` : ''}
             </div>
             ${lastBest ? `<div class="last-session-hint">${escapeHtml(t('lastRef', lastBest.weight, lastBest.reps, lastBest.rir))}</div>` : ''}
           </div>
@@ -319,12 +322,14 @@ export function createTodayView(app) {
     renderSummaryBar();
   }
 
-  function openExercisePickerModal() {
+  function openExercisePickerModal(initialOptions = {}) {
     const host = document.getElementById('modal-root');
     const backdrop = document.createElement('div');
     backdrop.className = 'modal-backdrop sheet-backdrop';
 
-    let searchQuery = '';
+    let focusExerciseId = initialOptions.focusExerciseId || '';
+    const focusEx = focusExerciseId ? exerciseLibrary.getById(focusExerciseId) : null;
+    let searchQuery = focusEx ? getExerciseDisplayName(focusEx) : (initialOptions.initialQuery || '');
     let selectedMuscle = 'all';
     let selectedTension = 'all';
     let selectedProfile = 'all';
@@ -344,6 +349,7 @@ export function createTodayView(app) {
             type="search"
             id="picker-search-input"
             class="search-input"
+            value="${escapeHtml(searchQuery)}"
             placeholder="${escapeHtml(t('searchPlaceholder'))}"
             autocomplete="off"
           />
@@ -409,9 +415,11 @@ export function createTodayView(app) {
       const profileKey = ex.resistance_profile || 'unclassified';
       const profileTag = `<span class="profile-badge profile-${profileKey}">${escapeHtml(getResistanceProfileLabel(profileKey))}</span>`;
       const equipText = exerciseLibrary.formatEquipment(ex.equipment);
+      const simUrl = getMuscleSimUrl(ex.id);
+      const isFocused = focusExerciseId && ex.id === focusExerciseId;
 
       return `
-        <button type="button" class="picker-item" data-exercise-id="${escapeHtml(ex.id)}">
+        <div class="picker-item${isFocused ? ' picker-item-focused' : ''}" role="button" tabindex="0" data-exercise-id="${escapeHtml(ex.id)}">
           <div class="picker-item-main">
             <div class="picker-item-title">
               ${escapeHtml(displayName)}
@@ -424,23 +432,32 @@ export function createTodayView(app) {
               ${primaryTags}
               ${secondaryTags}
               <span class="equip-tag">${escapeHtml(equipText)}</span>
+              ${simUrl ? `<a class="picker-sim-link" href="${escapeHtml(simUrl)}" target="_blank" rel="noopener">${escapeHtml(t('openMuscleSim'))}</a>` : ''}
             </div>
           </div>
           <span class="picker-item-add">＋</span>
-        </button>
+        </div>
       `;
     };
 
     const renderList = () => {
       const groupByTension = selectedMuscle !== 'all' && selectedTension === 'all' && selectedProfile === 'all' && !searchQuery.trim();
       const limit = groupByTension ? 260 : 150;
-      const items = exerciseLibrary.search({
+      let items = exerciseLibrary.search({
         query: searchQuery,
         muscle: selectedMuscle,
         tension: selectedTension,
         profile: selectedProfile,
         limit
       });
+      if (focusExerciseId) {
+        const target = exerciseLibrary.getById(focusExerciseId);
+        if (target && !items.some((it) => it.id === focusExerciseId)) {
+          items = [target, ...items];
+        } else if (target) {
+          items = [target, ...items.filter((it) => it.id !== focusExerciseId)];
+        }
+      }
       countEl.textContent = searchQuery || selectedMuscle !== 'all' || selectedTension !== 'all' || selectedProfile !== 'all'
         ? t('foundCount', items.length, items.length === limit)
         : t('totalCount', exerciseLibrary.getAll().length);
@@ -492,6 +509,7 @@ export function createTodayView(app) {
 
     searchInput.addEventListener('input', (e) => {
       searchQuery = e.target.value;
+      focusExerciseId = '';
       renderList();
     });
 
@@ -520,6 +538,10 @@ export function createTodayView(app) {
     });
 
     backdrop.addEventListener('click', async (e) => {
+      if (e.target.closest('.picker-sim-link')) {
+        e.stopPropagation();
+        return;
+      }
       if (e.target === backdrop) {
         closeModal();
         return;
@@ -541,6 +563,15 @@ export function createTodayView(app) {
         await addExerciseToWorkout(exId);
         closeModal();
       }
+    });
+
+    backdrop.addEventListener('keydown', async (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const itemBtn = e.target.closest('.picker-item[data-exercise-id]');
+      if (!itemBtn || e.target.closest('.picker-sim-link')) return;
+      e.preventDefault();
+      await addExerciseToWorkout(itemBtn.dataset.exerciseId);
+      closeModal();
     });
 
     host.appendChild(backdrop);
@@ -714,6 +745,10 @@ export function createTodayView(app) {
     await persistWorkout();
     renderEntriesList();
 
+    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
+      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
+    }
+
     const cards = containerEl.querySelectorAll('.exercise-card');
     const lastCard = cards[cards.length - 1];
     if (lastCard) lastCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -752,6 +787,10 @@ export function createTodayView(app) {
     await persistWorkout();
     renderEntriesList();
 
+    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
+      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
+    }
+
     if (autoComplete) {
       restTimer.start(app.state.settings.defaultRestSeconds);
       showToast(t('setCompletedToast', entry.sets.length), 'success');
@@ -783,6 +822,10 @@ export function createTodayView(app) {
     await persistWorkout();
     renderEntriesList();
 
+    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
+      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
+    }
+
     if (nextDone) {
       restTimer.start(app.state.settings.defaultRestSeconds);
     }
@@ -794,6 +837,10 @@ export function createTodayView(app) {
     entry.sets.splice(setIdx, 1);
     await persistWorkout();
     renderEntriesList();
+
+    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
+      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
+    }
   }
 
   async function handleRemoveEntry(entryIdx) {
@@ -814,6 +861,10 @@ export function createTodayView(app) {
     currentWorkout.entries.splice(entryIdx, 1);
     await persistWorkout();
     renderEntriesList();
+
+    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
+      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
+    }
     showToast(t('removedExToast'));
   }
 
@@ -871,6 +922,10 @@ export function createTodayView(app) {
 
     renderEntriesList();
 
+    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
+      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
+    }
+
     if (unsubscribeTimer) unsubscribeTimer();
     unsubscribeTimer = restTimer.subscribe((st) => renderTimerBar(st));
 
@@ -880,6 +935,10 @@ export function createTodayView(app) {
         await loadWorkoutForDate(shiftDateStr(activeDate, delta));
         updateDateHeader();
         renderEntriesList();
+
+    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
+      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
+    }
       });
     });
 
@@ -888,12 +947,20 @@ export function createTodayView(app) {
       await loadWorkoutForDate(e.target.value);
       updateDateHeader();
       renderEntriesList();
+
+    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
+      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
+    }
     });
 
     container.querySelector('#btn-back-today').addEventListener('click', async () => {
       await loadWorkoutForDate(getTodayDateStr());
       updateDateHeader();
       renderEntriesList();
+
+    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
+      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
+    }
     });
 
     // Rest timer controls: presets apply to THIS rest only; never overwrite Settings default!
