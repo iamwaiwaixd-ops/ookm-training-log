@@ -9,7 +9,7 @@ export const MUSCLE_SIM_MAPPING = [
   // 1. Chest
   { muscle_sim_id: 'barbell_bench_press', wger_id: 'wger-73',   nameZh: '槓鈴平胸臥推',     nameEn: 'Barbell Bench Press' },
   { muscle_sim_id: 'pec_deck',            wger_id: 'wger-1904', nameZh: '蝴蝶機夾胸',       nameEn: 'Pec Deck' },
-  { muscle_sim_id: 'cable_fly',           wger_id: 'wger-1689', nameZh: '纜繩夾胸',         nameEn: 'Cable Fly' },
+  { muscle_sim_id: 'cable_fly',           wger_id: 'wger-1690', nameZh: '高滑輪纜繩夾胸',   nameEn: 'High-to-Low Cable Fly' },
   // 2. Lats
   { muscle_sim_id: 'single_arm_cable_pulldown', wger_id: 'wger-1972', nameZh: '單臂高位纜繩下拉', nameEn: 'Single-Arm Cable Pulldown' },
   { muscle_sim_id: 'lat_pulldown',        wger_id: 'wger-1510', nameZh: '高位下拉',         nameEn: 'Lat Pulldown' },
