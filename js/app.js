@@ -81,6 +81,10 @@ const app = {
 
     this.currentView = this.views[tab];
     await this.currentView.mount(main, params);
+
+    if (params.toast && params.toast.message) {
+      showToast(params.toast.message, params.toast.type || 'info');
+    }
   }
 };
 

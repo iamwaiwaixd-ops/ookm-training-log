@@ -57,15 +57,26 @@ export function shiftDateStr(dateStr, deltaDays) {
 }
 
 let toastTimer = null;
-export function showToast(message, type = 'info') {
+let lastToastKey = '';
+let lastToastAt = 0;
+
+export function showToast(message, type = 'info', durationMs = 2800) {
   const el = document.getElementById('toast');
-  if (!el) return;
+  if (!el || !message) return;
+  const now = Date.now();
+  const key = `${type}:${message}`;
+  if (key === lastToastKey && now - lastToastAt < 400 && el.classList.contains('show')) {
+    return;
+  }
+  lastToastKey = key;
+  lastToastAt = now;
+
   el.textContent = message;
   el.className = `toast show toast-${type}`;
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     el.classList.remove('show');
-  }, 2400);
+  }, durationMs);
 }
 
 /**

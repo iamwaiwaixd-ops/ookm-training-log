@@ -404,6 +404,13 @@ a {
 .btn:active {
   transform: scale(0.98);
 }
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+  transform: none;
+}
 .btn-lg {
   min-height: 52px;
   font-size: 16px;
@@ -1667,6 +1674,17 @@ a {
   border-color: var(--accent);
   background: var(--surface-3);
 }
+.picker-sheet.is-submitting .picker-item,
+.picker-item[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.6;
+  cursor: wait;
+}
+.picker-item.is-submitting {
+  opacity: 1;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
 .picker-item-main {
   min-width: 0;
   flex: 1;
@@ -1681,6 +1699,28 @@ a {
   color: var(--text-muted);
   margin-top: 2px;
   word-break: break-word;
+}
+.picker-item-alias {
+  font-size: 11.5px;
+  color: var(--accent-light);
+  opacity: 0.9;
+  margin-top: 2px;
+  word-break: break-word;
+}
+.exercise-card-just-added {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);
+  animation: justAddedFlash 1.4s ease-out;
+}
+@keyframes justAddedFlash {
+  0% {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.45);
+  }
+  100% {
+    border-color: var(--border);
+    box-shadow: none;
+  }
 }
 .picker-item-tags {
   display: flex;

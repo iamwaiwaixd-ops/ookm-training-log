@@ -109,8 +109,22 @@ export function getExerciseSecondaryName(ex, lang = getLang()) {
   return (ex.nameZh && ex.nameEn && ex.nameZh !== ex.nameEn) ? ex.nameEn : '';
 }
 
+export function getExerciseAliases(ex, lang = getLang()) {
+  if (!ex) return [];
+  const primary = lang === 'en'
+    ? [...(ex.aliasesEn || []), ...(ex.aliasesZh || []), ...(ex.aliases || [])]
+    : [...(ex.aliasesZh || []), ...(ex.aliasesEn || []), ...(ex.aliases || [])];
+  const display = getExerciseDisplayName(ex, lang);
+  const secondary = getExerciseSecondaryName(ex, lang);
+  return dedupeArray(primary).filter((name) => name !== display && name !== secondary);
+}
+
 function dedupeArray(arr) {
   return Array.from(new Set((Array.isArray(arr) ? arr : []).filter(Boolean)));
+}
+
+function normalizeSearchCompact(str) {
+  return String(str || '').toLowerCase().replace(/[\s\-_/]+/g, '');
 }
 
 class ExerciseLibrary {
@@ -150,7 +164,12 @@ class ExerciseLibrary {
     const primarySet = new Set(primary);
     const secondary = dedupeArray(ex.secondaryMuscles).filter((k) => !primarySet.has(k));
     const equip = dedupeArray(ex.equipment);
+    const aliasesZh = dedupeArray(ex.aliasesZh);
+    const aliasesEn = dedupeArray(ex.aliasesEn);
+    const aliases = dedupeArray([...(ex.aliases || []), ...aliasesZh, ...aliasesEn]);
+    const searchKeywords = dedupeArray(ex.searchKeywords);
 
+    const aliasSearchTokens = [...aliases, ...searchKeywords].join(' ');
     const muscleSearchTokens = [...primary, ...secondary]
       .map((k) => `${MUSCLE_MAP[k]?.label || k} ${MUSCLE_MAP[k]?.en || ''}`)
       .join(' ');
@@ -176,6 +195,11 @@ class ExerciseLibrary {
       ? `${chestKey} ${CHEST_REGION_MAP[chestKey].zh} ${CHEST_REGION_MAP[chestKey].en}`
       : '';
 
+    const rawHaystack = `${ex.nameZh || ''} ${ex.nameEn || ''} ${aliasSearchTokens} ${muscleSearchTokens} ${equipSearchTokens} ${tensionSearchTokens} ${profileSearchTokens} ${deltSearchTokens} ${chestSearchTokens}`.toLowerCase();
+    const spacedHaystack = rawHaystack.replace(/[-_/]+/g, ' ');
+    const searchHaystack = spacedHaystack === rawHaystack ? rawHaystack : `${rawHaystack} ${spacedHaystack}`;
+    const compactHaystack = normalizeSearchCompact(`${ex.nameZh || ''} ${ex.nameEn || ''} ${aliasSearchTokens}`);
+
     return {
       ...ex,
       muscle_sim_id: ex.muscle_sim_id || getMuscleSimId(ex.id),
@@ -186,7 +210,14 @@ class ExerciseLibrary {
       primaryMuscles: primary,
       secondaryMuscles: secondary,
       equipment: equip,
-      _searchHaystack: `${ex.nameZh || ''} ${ex.nameEn || ''} ${muscleSearchTokens} ${equipSearchTokens} ${tensionSearchTokens} ${profileSearchTokens} ${deltSearchTokens} ${chestSearchTokens}`.toLowerCase()
+      aliasesZh,
+      aliasesEn,
+      aliases,
+      searchKeywords,
+      _aliasesLower: aliases.map((a) => a.toLowerCase()),
+      _keywordsLower: searchKeywords.map((k) => k.toLowerCase()),
+      _searchHaystack: searchHaystack,
+      _compactHaystack: compactHaystack
     };
   }
 
@@ -227,6 +258,7 @@ class ExerciseLibrary {
 
   search({ query = '', muscle = 'all', deltHead = 'all', chestRegion = 'all', tension = 'all', profile = 'all', limit = 120 } = {}) {
     const q = query.trim().toLowerCase();
+    const qCompact = normalizeSearchCompact(q);
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
     const all = this.getAll();
     const results = [];
@@ -260,7 +292,9 @@ class ExerciseLibrary {
       if (terms.length > 0) {
         let matched = true;
         for (let tIdx = 0; tIdx < terms.length; tIdx++) {
-          if (!ex._searchHaystack.includes(terms[tIdx])) {
+          const term = terms[tIdx];
+          const termCompact = normalizeSearchCompact(term);
+          if (!ex._searchHaystack.includes(term) && (!termCompact || !ex._compactHaystack.includes(termCompact))) {
             matched = false;
             break;
           }
@@ -274,9 +308,17 @@ class ExerciseLibrary {
       if (q) {
         const zh = (ex.nameZh || '').toLowerCase();
         const en = (ex.nameEn || '').toLowerCase();
-        if (zh === q || en === q) score += 200;
-        else if (zh.startsWith(q) || en.startsWith(q)) score += 100;
-        else if (zh.includes(q) || en.includes(q)) score += 50;
+        const aliasList = ex._aliasesLower || [];
+        const kwList = ex._keywordsLower || [];
+        const exactAlias = aliasList.some((a) => a === q || (qCompact && normalizeSearchCompact(a) === qCompact));
+        const prefixAlias = aliasList.some((a) => a.startsWith(q) || (qCompact && normalizeSearchCompact(a).startsWith(qCompact)));
+        const containsAlias = aliasList.some((a) => a.includes(q) || (qCompact && normalizeSearchCompact(a).includes(qCompact)));
+        const exactKw = kwList.some((k) => k === q || (qCompact && normalizeSearchCompact(k) === qCompact));
+        const containsKw = kwList.some((k) => k.includes(q) || (qCompact && normalizeSearchCompact(k).includes(qCompact)));
+
+        if (zh === q || en === q || exactAlias) score += 200;
+        else if (zh.startsWith(q) || en.startsWith(q) || prefixAlias || exactKw) score += 100;
+        else if (zh.includes(q) || en.includes(q) || containsAlias || containsKw) score += 50;
       }
 
       results.push({ ex, score });

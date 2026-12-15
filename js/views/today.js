@@ -24,7 +24,8 @@ import {
   getDeltHeadLabel,
   getChestRegionLabel,
   getExerciseDisplayName,
-  getExerciseSecondaryName
+  getExerciseSecondaryName,
+  getExerciseAliases
 } from '../exercises.js';
 import { calcWorkoutSummary, resolveEntryExercise } from '../analytics.js';
 import { restTimer, formatSeconds } from '../timer.js';
@@ -43,6 +44,19 @@ const RIR_OPTIONS = [0, 1, 2, 3, 4, 5];
 const QUICK_REST_PRESETS = [60, 90, 120, 180];
 const CUSTOM_EQUIP_KEYS = ['Barbell', 'Dumbbell', '機械', 'Cable machine', 'none (bodyweight exercise)', 'Kettlebell'];
 
+function clearDeepLinkExerciseParam() {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('exercise')) {
+      url.searchParams.delete('exercise');
+      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+  } catch {
+    // Ignore history API errors in restricted environments
+  }
+}
+
 export function createTodayView(app) {
   let activeDate = getTodayDateStr();
   let activeWorkoutId = null;
@@ -51,6 +65,7 @@ export function createTodayView(app) {
   let containerEl = null;
   let saveDebounce = null;
   let renderedTimerSignature = '';
+  let isSubmittingExercise = false;
 
   async function loadWorkoutForDate(dateStr, specificWorkoutId = null) {
     activeDate = dateStr || getTodayDateStr();
@@ -76,6 +91,10 @@ export function createTodayView(app) {
   }
 
   async function persistWorkout() {
+    if (saveDebounce) {
+      clearTimeout(saveDebounce);
+      saveDebounce = null;
+    }
     if (!currentWorkout) return;
     if (currentWorkout.entries.length === 0) {
       if (currentWorkout.id) {
@@ -261,7 +280,7 @@ export function createTodayView(app) {
     }).join('');
 
     return `
-      <article class="card exercise-card" data-entry-idx="${entryIdx}">
+      <article class="card exercise-card" data-entry-idx="${entryIdx}" data-entry-id="${escapeHtml(entry.id || '')}" data-exercise-id="${escapeHtml(entry.exerciseId || '')}">
         <div class="exercise-card-head">
           <div class="exercise-title-wrap">
             <h2 class="exercise-title">${escapeHtml(displayName)}</h2>
@@ -416,6 +435,7 @@ export function createTodayView(app) {
       </div>
     `;
 
+    const sheetEl = backdrop.querySelector('.picker-sheet');
     const resultsEl = backdrop.querySelector('#picker-results');
     const countEl = backdrop.querySelector('#picker-count-bar');
     const searchInput = backdrop.querySelector('#picker-search-input');
@@ -426,10 +446,38 @@ export function createTodayView(app) {
     const chestWrap = backdrop.querySelector('#picker-chest-chips');
     const tensionWrap = backdrop.querySelector('#picker-tension-chips');
     const profileWrap = backdrop.querySelector('#picker-profile-chips');
+    const submitState = { isSubmitting: false };
+
+    const setPickerSubmitting = (locked, activeItem = null) => {
+      if (sheetEl) sheetEl.classList.toggle('is-submitting', locked);
+      searchInput.disabled = locked;
+      backdrop.querySelectorAll('button').forEach((btn) => {
+        btn.disabled = locked;
+      });
+      backdrop.querySelectorAll('.picker-item[data-exercise-id]').forEach((item) => {
+        if (locked) {
+          item.setAttribute('aria-disabled', 'true');
+          item.setAttribute('tabindex', '-1');
+        } else {
+          item.removeAttribute('aria-disabled');
+          item.setAttribute('tabindex', '0');
+          item.classList.remove('is-submitting');
+          item.removeAttribute('aria-busy');
+        }
+      });
+      if (activeItem) {
+        activeItem.classList.toggle('is-submitting', locked);
+        if (locked) activeItem.setAttribute('aria-busy', 'true');
+        else activeItem.removeAttribute('aria-busy');
+        const addBadge = activeItem.querySelector('.picker-item-add');
+        if (addBadge) addBadge.textContent = locked ? '…' : '＋';
+      }
+    };
 
     const renderPickerItem = (ex) => {
       const displayName = getExerciseDisplayName(ex);
       const subName = getExerciseSecondaryName(ex);
+      const aliases = getExerciseAliases(ex);
       const primaryUnique = Array.from(new Set(ex.primaryMuscles || []));
       const primarySet = new Set(primaryUnique);
       const secondaryUnique = Array.from(new Set(ex.secondaryMuscles || [])).filter((k) => !primarySet.has(k));
@@ -460,6 +508,7 @@ export function createTodayView(app) {
               ${ex.source === 'custom' ? `<span class="custom-badge">${escapeHtml(t('customBadge'))}</span>` : ''}
             </div>
             ${subName ? `<div class="picker-item-en">${escapeHtml(subName)}</div>` : ''}
+            ${aliases.length ? `<div class="picker-item-alias">${escapeHtml(t('aliasPrefix'))}${escapeHtml(aliases.join(' / '))}</div>` : ''}
             <div class="picker-item-tags">
               ${tensionTag}
               ${profileTag}
@@ -545,13 +594,38 @@ export function createTodayView(app) {
 
     const closeModal = () => backdrop.remove();
 
+    const handleSelectExercise = async (itemBtn) => {
+      if (!itemBtn || submitState.isSubmitting || isSubmittingExercise) return;
+      const exId = itemBtn.dataset.exerciseId;
+      if (!exId) return;
+
+      submitState.isSubmitting = true;
+      isSubmittingExercise = true;
+      setPickerSubmitting(true, itemBtn);
+
+      try {
+        const added = await addExerciseToWorkout(exId);
+        closeModal();
+        await navigateToTodayAfterAdd(added);
+      } catch (err) {
+        console.error('Failed to add exercise:', err);
+        submitState.isSubmitting = false;
+        setPickerSubmitting(false, itemBtn);
+        showToast(t('addExerciseErr'), 'error');
+      } finally {
+        isSubmittingExercise = false;
+      }
+    };
+
     searchInput.addEventListener('input', (e) => {
+      if (submitState.isSubmitting) return;
       searchQuery = e.target.value;
       focusExerciseId = '';
       renderList();
     });
 
     chipsWrap.addEventListener('click', (e) => {
+      if (submitState.isSubmitting) return;
       const chip = e.target.closest('.chip[data-muscle]');
       if (!chip) return;
       selectedMuscle = chip.dataset.muscle;
@@ -572,6 +646,7 @@ export function createTodayView(app) {
     });
 
     deltWrap.addEventListener('click', (e) => {
+      if (submitState.isSubmitting) return;
       const chip = e.target.closest('.chip[data-delt]');
       if (!chip) return;
       selectedDeltHead = chip.dataset.delt;
@@ -580,6 +655,7 @@ export function createTodayView(app) {
     });
 
     chestWrap.addEventListener('click', (e) => {
+      if (submitState.isSubmitting) return;
       const chip = e.target.closest('.chip[data-chest]');
       if (!chip) return;
       selectedChestRegion = chip.dataset.chest;
@@ -588,6 +664,7 @@ export function createTodayView(app) {
     });
 
     tensionWrap.addEventListener('click', (e) => {
+      if (submitState.isSubmitting) return;
       const chip = e.target.closest('.chip[data-tension]');
       if (!chip) return;
       selectedTension = chip.dataset.tension;
@@ -596,6 +673,7 @@ export function createTodayView(app) {
     });
 
     profileWrap.addEventListener('click', (e) => {
+      if (submitState.isSubmitting) return;
       const chip = e.target.closest('.chip[data-profile]');
       if (!chip) return;
       selectedProfile = chip.dataset.profile;
@@ -606,6 +684,10 @@ export function createTodayView(app) {
     backdrop.addEventListener('click', async (e) => {
       if (e.target.closest('.picker-sim-link')) {
         e.stopPropagation();
+        return;
+      }
+      if (submitState.isSubmitting) {
+        e.preventDefault();
         return;
       }
       if (e.target === backdrop) {
@@ -625,19 +707,20 @@ export function createTodayView(app) {
       }
       const itemBtn = e.target.closest('.picker-item[data-exercise-id]');
       if (itemBtn) {
-        const exId = itemBtn.dataset.exerciseId;
-        await addExerciseToWorkout(exId);
-        closeModal();
+        await handleSelectExercise(itemBtn);
       }
     });
 
     backdrop.addEventListener('keydown', async (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (submitState.isSubmitting) {
+        e.preventDefault();
+        return;
+      }
       const itemBtn = e.target.closest('.picker-item[data-exercise-id]');
       if (!itemBtn || e.target.closest('.picker-sim-link')) return;
       e.preventDefault();
-      await addExerciseToWorkout(itemBtn.dataset.exerciseId);
-      closeModal();
+      await handleSelectExercise(itemBtn);
     });
 
     host.appendChild(backdrop);
@@ -746,14 +829,42 @@ export function createTodayView(app) {
       });
     });
 
+    const customSheetEl = backdrop.querySelector('.custom-ex-sheet');
+    const customFormEl = backdrop.querySelector('#custom-ex-form');
+    const submitBtn = customFormEl.querySelector('button[type="submit"]');
+    const submitState = { isSubmitting: false, createdCustomId: null };
+
+    const setFormSubmitting = (locked) => {
+      if (customSheetEl) customSheetEl.classList.toggle('is-submitting', locked);
+      backdrop.querySelectorAll('button, input').forEach((el) => {
+        el.disabled = locked;
+      });
+      if (submitBtn) {
+        submitBtn.disabled = locked;
+        if (locked) {
+          submitBtn.setAttribute('aria-busy', 'true');
+          submitBtn.textContent = t('submittingText');
+        } else {
+          submitBtn.removeAttribute('aria-busy');
+          submitBtn.textContent = t('saveAndAdd');
+        }
+      }
+    };
+
     backdrop.addEventListener('click', (e) => {
+      if (submitState.isSubmitting) {
+        e.preventDefault();
+        return;
+      }
       if (e.target === backdrop || e.target.closest('[data-action="close"]')) {
         closeModal();
       }
     });
 
-    backdrop.querySelector('#custom-ex-form').addEventListener('submit', async (e) => {
+    customFormEl.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (submitState.isSubmitting || isSubmittingExercise) return;
+
       const rawMain = backdrop.querySelector('#custom-name-zh').value.trim();
       const rawAlt = backdrop.querySelector('#custom-name-en').value.trim();
       if (!rawMain) {
@@ -761,29 +872,64 @@ export function createTodayView(app) {
         return;
       }
 
-      const isEn = getLang() === 'en';
-      const saved = await db.saveCustomExercise({
-        nameZh: isEn ? (rawAlt || rawMain) : rawMain,
-        nameEn: isEn ? rawMain : (rawAlt || rawMain),
-        primaryMuscles: [selectedPrimary],
-        secondaryMuscles: Array.from(selectedSecondary),
-        equipment: [selectedEquip]
-      });
+      submitState.isSubmitting = true;
+      isSubmittingExercise = true;
+      setFormSubmitting(true);
 
-      const allCustom = await db.getCustomExercises();
-      exerciseLibrary.setCustomExercises(allCustom);
-      closeModal();
-      await addExerciseToWorkout(saved.id);
-      showToast(t('customAddedToast', rawMain), 'success');
+      try {
+        if (!submitState.createdCustomId) {
+          const isEn = getLang() === 'en';
+          const saved = await db.saveCustomExercise({
+            nameZh: isEn ? (rawAlt || rawMain) : rawMain,
+            nameEn: isEn ? rawMain : (rawAlt || rawMain),
+            primaryMuscles: [selectedPrimary],
+            secondaryMuscles: Array.from(selectedSecondary),
+            equipment: [selectedEquip]
+          });
+          submitState.createdCustomId = saved.id;
+          const allCustom = await db.getCustomExercises();
+          exerciseLibrary.setCustomExercises(allCustom);
+        }
+
+        const added = await addExerciseToWorkout(submitState.createdCustomId);
+        closeModal();
+        await navigateToTodayAfterAdd(added);
+      } catch (err) {
+        console.error('Failed to create/add custom exercise:', err);
+        submitState.isSubmitting = false;
+        setFormSubmitting(false);
+        showToast(t('addExerciseErr'), 'error');
+      } finally {
+        isSubmittingExercise = false;
+      }
     });
 
     host.appendChild(backdrop);
     setTimeout(() => backdrop.querySelector('#custom-name-zh')?.focus(), 60);
   }
 
+  async function navigateToTodayAfterAdd(added) {
+    clearDeepLinkExerciseParam();
+    const displayName = getExerciseDisplayName(added.ex);
+    await app.navigate('today', {
+      date: added.date,
+      scrollToEntryId: added.entry.id,
+      toast: {
+        message: t('exerciseAddedToast', displayName),
+        type: 'success'
+      }
+    });
+  }
+
   async function addExerciseToWorkout(exerciseId) {
     const ex = exerciseLibrary.getById(exerciseId);
-    if (!ex) return;
+    if (!ex) {
+      throw new Error(`Exercise not found: ${exerciseId}`);
+    }
+
+    if (!currentWorkout) {
+      await loadWorkoutForDate(activeDate || getTodayDateStr());
+    }
 
     const lastBest = findLastSessionBestSet(ex.id);
     const initialSet = {
@@ -795,7 +941,7 @@ export function createTodayView(app) {
       completedAt: null
     };
 
-    currentWorkout.entries.push({
+    const newEntry = {
       id: generateId('ent'),
       exerciseId: ex.id,
       exerciseSnapshot: {
@@ -806,18 +952,22 @@ export function createTodayView(app) {
         equipment: [...(ex.equipment || [])]
       },
       sets: [initialSet]
-    });
+    };
 
-    await persistWorkout();
-    renderEntriesList();
-
-    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
-      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
+    currentWorkout.entries.push(newEntry);
+    try {
+      await persistWorkout();
+    } catch (err) {
+      const idx = currentWorkout.entries.findIndex((item) => item.id === newEntry.id);
+      if (idx !== -1) currentWorkout.entries.splice(idx, 1);
+      throw err;
     }
 
-    const cards = containerEl.querySelectorAll('.exercise-card');
-    const lastCard = cards[cards.length - 1];
-    if (lastCard) lastCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return {
+      ex,
+      entry: newEntry,
+      date: currentWorkout.date
+    };
   }
 
   async function handleAddSet(entryIdx, autoComplete = false) {
@@ -853,10 +1003,6 @@ export function createTodayView(app) {
     await persistWorkout();
     renderEntriesList();
 
-    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
-      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
-    }
-
     if (autoComplete) {
       restTimer.start(app.state.settings.defaultRestSeconds);
       showToast(t('setCompletedToast', entry.sets.length), 'success');
@@ -888,10 +1034,6 @@ export function createTodayView(app) {
     await persistWorkout();
     renderEntriesList();
 
-    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
-      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
-    }
-
     if (nextDone) {
       restTimer.start(app.state.settings.defaultRestSeconds);
     }
@@ -903,10 +1045,6 @@ export function createTodayView(app) {
     entry.sets.splice(setIdx, 1);
     await persistWorkout();
     renderEntriesList();
-
-    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
-      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
-    }
   }
 
   async function handleRemoveEntry(entryIdx) {
@@ -927,10 +1065,6 @@ export function createTodayView(app) {
     currentWorkout.entries.splice(entryIdx, 1);
     await persistWorkout();
     renderEntriesList();
-
-    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
-      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
-    }
     showToast(t('removedExToast'));
   }
 
@@ -988,6 +1122,17 @@ export function createTodayView(app) {
 
     renderEntriesList();
 
+    if (params.scrollToEntryId) {
+      const targetCard = Array.from(container.querySelectorAll('.exercise-card'))
+        .find((el) => el.dataset.entryId === params.scrollToEntryId);
+      if (targetCard) {
+        targetCard.classList.add('exercise-card-just-added');
+        requestAnimationFrame(() => {
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      }
+    }
+
     if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
       openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
     }
@@ -1001,10 +1146,6 @@ export function createTodayView(app) {
         await loadWorkoutForDate(shiftDateStr(activeDate, delta));
         updateDateHeader();
         renderEntriesList();
-
-    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
-      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
-    }
       });
     });
 
@@ -1013,20 +1154,12 @@ export function createTodayView(app) {
       await loadWorkoutForDate(e.target.value);
       updateDateHeader();
       renderEntriesList();
-
-    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
-      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
-    }
     });
 
     container.querySelector('#btn-back-today').addEventListener('click', async () => {
       await loadWorkoutForDate(getTodayDateStr());
       updateDateHeader();
       renderEntriesList();
-
-    if (params.highlightExerciseId && exerciseLibrary.getById(params.highlightExerciseId)) {
-      openExercisePickerModal({ focusExerciseId: params.highlightExerciseId });
-    }
     });
 
     // Rest timer controls: presets apply to THIS rest only; never overwrite Settings default!
