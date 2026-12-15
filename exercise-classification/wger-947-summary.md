@@ -114,3 +114,17 @@
 | mid | 中三角 | 19 | Lateral Raises (wger-348), Cable Lateral Raise (wger-1378), Upright Row (wger-694, 註：斜方同時參與) |
 | rear | 後三角 | 26 | Facepull (wger-222), Pec Deck Rear Delt Fly (wger-1775), Cable Rear Delt Fly (wger-822), Bent-over Lateral Raises (wger-82) |
 | unclassified | 未分類 | 73 | 聳肩、肩袖內外旋、伸展、游泳、全身複合或靜態支撐，唔夾硬估 |
+
+
+---
+
+## 胸肌分區分類（`chest_region`）
+
+涵蓋全部 **112** 個 `chest` 主肌動作（保留原有 `primaryMuscles: ["chest"]` 聚合不變，低信心唔夾硬估）：
+
+| `chest_region` | 中文標籤 | 數量 | 典型例子 |
+|---|---|---:|---|
+| upper | 上胸 | 17 | Incline Bench Press (wger-538/537/539), Incline DB Fly (wger-308), Low Pulley Cable Fly (wger-1270/1691), Decline Push-Ups (wger-1112) |
+| mid | 中胸 | 47 | Bench Press (wger-73/75), Pec Deck (wger-1904), Butterfly (wger-135), Cable Fly Middle Chest (wger-1689), Push-Up (wger-1551) |
+| lower | 下胸 | 10 | Decline Bench Press (wger-185/186), Dips (wger-194), High-to-Low Cable Fly (wger-1690), Incline Push-Ups (wger-1111) |
+| unclassified | 未分類 | 38 | 拉舉、伸展、有氧／波比跳、等長支撐或非胸主導複合動作，唔夾硬估 |

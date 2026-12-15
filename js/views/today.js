@@ -16,11 +16,13 @@ import {
   TENSION_TYPES,
   RESISTANCE_PROFILES,
   DELT_HEADS,
+  CHEST_REGIONS,
   exerciseLibrary,
   getMuscleLabel,
   getTensionLabel,
   getResistanceProfileLabel,
   getDeltHeadLabel,
+  getChestRegionLabel,
   getExerciseDisplayName,
   getExerciseSecondaryName
 } from '../exercises.js';
@@ -334,6 +336,7 @@ export function createTodayView(app) {
     let searchQuery = focusEx ? getExerciseDisplayName(focusEx) : (initialOptions.initialQuery || '');
     let selectedMuscle = 'all';
     let selectedDeltHead = 'all';
+    let selectedChestRegion = 'all';
     let selectedTension = 'all';
     let selectedProfile = 'all';
 
@@ -375,6 +378,16 @@ export function createTodayView(app) {
           </div>
         </div>
 
+        <div class="picker-filter-row" id="picker-chest-row" hidden>
+          <span class="picker-filter-label">${escapeHtml(t('chestFilterLabel'))}</span>
+          <div class="chest-chips-wrap" id="picker-chest-chips" aria-label="${escapeHtml(t('chestFilterLabel'))}">
+            <button type="button" class="chip chip-sm chip-chest active" data-chest="all">${escapeHtml(t('chestAll'))}</button>
+            ${CHEST_REGIONS.map((cr) => `
+              <button type="button" class="chip chip-sm chip-chest chip-chest-${cr.key}" data-chest="${cr.key}">${escapeHtml(getChestRegionLabel(cr.key))}</button>
+            `).join('')}
+          </div>
+        </div>
+
         <div class="picker-filter-row">
           <span class="picker-filter-label">${escapeHtml(t('tensionFilterLabel'))}</span>
           <div class="tension-chips-wrap" id="picker-tension-chips" aria-label="${escapeHtml(t('tensionFilterLabel'))}">
@@ -409,6 +422,8 @@ export function createTodayView(app) {
     const chipsWrap = backdrop.querySelector('#picker-muscle-chips');
     const deltRow = backdrop.querySelector('#picker-delt-row');
     const deltWrap = backdrop.querySelector('#picker-delt-chips');
+    const chestRow = backdrop.querySelector('#picker-chest-row');
+    const chestWrap = backdrop.querySelector('#picker-chest-chips');
     const tensionWrap = backdrop.querySelector('#picker-tension-chips');
     const profileWrap = backdrop.querySelector('#picker-profile-chips');
 
@@ -431,6 +446,8 @@ export function createTodayView(app) {
       const profileTag = `<span class="profile-badge profile-${profileKey}">${escapeHtml(getResistanceProfileLabel(profileKey))}</span>`;
       const deltLabel = getDeltHeadLabel(ex.delt_head);
       const deltTag = deltLabel ? `<span class="delt-badge delt-${ex.delt_head}">${escapeHtml(deltLabel)}</span>` : '';
+      const chestLabel = getChestRegionLabel(ex.chest_region);
+      const chestTag = chestLabel ? `<span class="chest-badge chest-${ex.chest_region}">${escapeHtml(chestLabel)}</span>` : '';
       const equipText = exerciseLibrary.formatEquipment(ex.equipment);
       const simUrl = getMuscleSimUrl(ex.id);
       const isFocused = focusExerciseId && ex.id === focusExerciseId;
@@ -447,6 +464,7 @@ export function createTodayView(app) {
               ${tensionTag}
               ${profileTag}
               ${deltTag}
+              ${chestTag}
               ${primaryTags}
               ${secondaryTags}
               <span class="equip-tag">${escapeHtml(equipText)}</span>
@@ -465,6 +483,7 @@ export function createTodayView(app) {
         query: searchQuery,
         muscle: selectedMuscle,
         deltHead: selectedMuscle === 'shoulders' ? selectedDeltHead : 'all',
+        chestRegion: selectedMuscle === 'chest' ? selectedChestRegion : 'all',
         tension: selectedTension,
         profile: selectedProfile,
         limit
@@ -543,6 +562,12 @@ export function createTodayView(app) {
         selectedDeltHead = 'all';
         deltWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.delt === 'all'));
       }
+      const isChest = selectedMuscle === 'chest';
+      chestRow.hidden = !isChest;
+      if (!isChest) {
+        selectedChestRegion = 'all';
+        chestWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.chest === 'all'));
+      }
       renderList();
     });
 
@@ -551,6 +576,14 @@ export function createTodayView(app) {
       if (!chip) return;
       selectedDeltHead = chip.dataset.delt;
       deltWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
+      renderList();
+    });
+
+    chestWrap.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip[data-chest]');
+      if (!chip) return;
+      selectedChestRegion = chip.dataset.chest;
+      chestWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
       renderList();
     });
 
