@@ -3,6 +3,7 @@
  */
 
 import { db } from './db.js';
+import { backupManager, EXPORT_SNOOZE_DAYS } from './backup.js';
 import { exerciseLibrary } from './exercises.js';
 import { restTimer } from './timer.js';
 import { setLang, t } from './i18n.js';
@@ -10,7 +11,7 @@ import { createTodayView } from './views/today.js';
 import { createAnalyticsView } from './views/analytics.js';
 import { createHistoryView } from './views/history.js';
 import { createSettingsView } from './views/settings.js';
-import { showToast } from './ui.js';
+import { escapeHtml, showToast } from './ui.js';
 
 const TAB_LABEL_KEYS = {
   today: 'navToday',
@@ -36,8 +37,42 @@ const app = {
     });
   },
 
+  updateExportReminder() {
+    const root = document.getElementById('export-reminder-root');
+    if (!root) return;
+    const status = backupManager.getExportReminderStatus({
+      workouts: this.state.workouts || [],
+      customExercises: exerciseLibrary.customExercises || []
+    });
+
+    if (!status.shouldShow) {
+      root.innerHTML = '';
+      root.hidden = true;
+      return;
+    }
+
+    const descText = status.neverExported
+      ? t('exportReminderDescNever')
+      : t('exportReminderDescDays', Math.max(7, status.daysSinceExport));
+
+    root.hidden = false;
+    root.innerHTML = `
+      <div class="export-reminder-banner" role="region" aria-label="${escapeHtml(t('exportReminderTitle'))}">
+        <div class="export-reminder-copy">
+          <div class="export-reminder-title">💾 ${escapeHtml(t('exportReminderTitle'))}</div>
+          <div class="export-reminder-desc">${escapeHtml(descText)}</div>
+        </div>
+        <div class="export-reminder-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-reminder-action="export">${escapeHtml(t('exportReminderNow'))}</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-reminder-action="snooze">${escapeHtml(t('exportReminderSnooze'))}</button>
+        </div>
+      </div>
+    `;
+  },
+
   async refreshWorkoutsCache() {
     this.state.workouts = await db.getWorkouts();
+    this.updateExportReminder();
   },
 
   async updateSettings(partial) {
@@ -45,6 +80,7 @@ const app = {
     setLang(this.state.settings.language);
     this.updateNavLabels();
     restTimer.configure(this.state.settings);
+    this.updateExportReminder();
   },
 
   async reloadAllState() {
@@ -59,6 +95,7 @@ const app = {
     this.updateNavLabels();
     exerciseLibrary.setCustomExercises(customExercises);
     restTimer.configure(settings);
+    this.updateExportReminder();
   },
 
   async navigate(tab, params = {}) {
@@ -88,6 +125,50 @@ const app = {
   }
 };
 
+function bindGlobalBackupHooks() {
+  db.onMutation(() => {
+    backupManager.scheduleAutoSnapshot('auto');
+  });
+
+  backupManager.onStatusChange(() => {
+    app.updateExportReminder();
+  });
+
+  const reminderRoot = document.getElementById('export-reminder-root');
+  if (reminderRoot) {
+    reminderRoot.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-reminder-action]');
+      if (!btn) return;
+      const action = btn.dataset.reminderAction;
+      if (action === 'export') {
+        btn.disabled = true;
+        try {
+          await backupManager.exportBackupJson();
+          app.updateExportReminder();
+          showToast(t('exportedJsonToast'), 'success');
+        } catch (err) {
+          console.error('Reminder export failed:', err);
+          btn.disabled = false;
+          showToast(t('importFailToast', err.message || 'Export error'), 'error');
+        }
+      } else if (action === 'snooze') {
+        backupManager.snoozeExportReminder({ days: EXPORT_SNOOZE_DAYS });
+        app.updateExportReminder();
+        showToast(t('exportReminderSnoozedToast', EXPORT_SNOOZE_DAYS), 'info');
+      }
+    });
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      backupManager.flushPendingSnapshot();
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    backupManager.flushPendingSnapshot();
+  });
+}
+
 async function bootstrap() {
   const main = document.getElementById('app-main');
   try {
@@ -114,6 +195,8 @@ async function bootstrap() {
       settings: createSettingsView(app)
     };
 
+    bindGlobalBackupHooks();
+
     document.getElementById('bottom-nav').addEventListener('click', (e) => {
       const btn = e.target.closest('.bottom-nav-btn[data-tab]');
       if (!btn) return;
@@ -131,6 +214,12 @@ async function bootstrap() {
     }
 
     await app.navigate('today', todayParams);
+
+    // Run catch-up boot snapshot & reminder check gracefully (never blocks or breaks app boot)
+    backupManager.syncOnBoot().finally(() => {
+      app.updateExportReminder();
+    });
+
     registerServiceWorker();
   } catch (err) {
     console.error('App init failed:', err);

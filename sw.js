@@ -4,7 +4,7 @@
  * runs 100% offline with zero external network dependencies.
  */
 
-const CACHE_NAME = 'ookm-volume-tracker-v11';
+const CACHE_NAME = 'ookm-volume-tracker-v12';
 
 const PRECACHE_ASSETS = [
   './',
@@ -14,6 +14,7 @@ const PRECACHE_ASSETS = [
   './js/app.js',
   './js/i18n.js',
   './js/db.js',
+  './js/backup.js',
   './js/exercises.js',
   './js/muscle-sim-map.js',
   './js/analytics.js',

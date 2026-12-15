@@ -58,6 +58,23 @@ class StorageRepository {
   constructor() {
     this.db = null;
     this.useFallback = false;
+    this._mutationListeners = new Set();
+  }
+
+  onMutation(listener) {
+    if (typeof listener !== 'function') return () => {};
+    this._mutationListeners.add(listener);
+    return () => this._mutationListeners.delete(listener);
+  }
+
+  _notifyMutation(info) {
+    for (const listener of this._mutationListeners) {
+      try {
+        listener(info);
+      } catch (err) {
+        console.warn('DB mutation listener error:', err);
+      }
+    }
   }
 
   async init() {
@@ -247,12 +264,16 @@ class StorageRepository {
         version: (workout.sync?.version || 0) + 1
       }
     };
-    return this._put('workouts', record);
+    const saved = await this._put('workouts', record);
+    this._notifyMutation({ store: 'workouts', action: 'save', id: saved.id, userId: saved.userId });
+    return saved;
   }
 
   async deleteWorkout(id) {
     await this.init();
-    return this._delete('workouts', id);
+    const res = await this._delete('workouts', id);
+    this._notifyMutation({ store: 'workouts', action: 'delete', id, userId: getActiveUserId() });
+    return res;
   }
 
   // ---- Custom Exercises ----
@@ -281,12 +302,16 @@ class StorageRepository {
       createdAt: exercise.createdAt || now,
       updatedAt: now
     };
-    return this._put('customExercises', record);
+    const saved = await this._put('customExercises', record);
+    this._notifyMutation({ store: 'customExercises', action: 'save', id: saved.id, userId: saved.userId });
+    return saved;
   }
 
   async deleteCustomExercise(id) {
     await this.init();
-    return this._delete('customExercises', id);
+    const res = await this._delete('customExercises', id);
+    this._notifyMutation({ store: 'customExercises', action: 'delete', id, userId: getActiveUserId() });
+    return res;
   }
 
   // ---- Backup Export / Import ----

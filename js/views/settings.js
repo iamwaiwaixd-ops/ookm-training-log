@@ -9,6 +9,7 @@
  */
 
 import { db, getTodayDateStr } from '../db.js';
+import { backupManager, validateBackupPayload } from '../backup.js';
 import { exerciseLibrary, getMuscleLabel, getExerciseDisplayName } from '../exercises.js';
 import { generateWorkoutsCSV } from '../analytics.js';
 import { getLang, t } from '../i18n.js';
@@ -27,9 +28,75 @@ function triggerDownload(blob, filename) {
   }, 500);
 }
 
+function formatDateTimeLocal(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function getSnapshotReasonLabel(reason) {
+  if (reason === 'boot-sync') return t('snapshotReasonBoot');
+  if (reason === 'pre-restore') return t('snapshotReasonPreRestore');
+  if (reason === 'manual') return t('snapshotReasonManual');
+  return t('snapshotReasonAuto');
+}
+
 export function createSettingsView(app) {
   let containerEl = null;
   let abortCtrl = null;
+  let unsubscribeBackup = null;
+  let snapshots = [];
+  let isRestoring = false;
+
+  async function refreshSnapshots() {
+    await backupManager.flushPendingSnapshot();
+    snapshots = await backupManager.listSnapshots();
+  }
+
+  function renderSnapshotsCard() {
+    const available = backupManager.isAvailable();
+    const listHtml = !available
+      ? `<div class="snapshot-notice">${escapeHtml(t('snapshotsUnavailable'))}</div>`
+      : snapshots.length === 0
+        ? `<p class="empty-inline">${escapeHtml(t('snapshotsEmpty'))}</p>`
+        : `<div class="snapshots-list">
+            ${snapshots.map((snap) => {
+              const dt = formatDateTimeLocal(snap.createdAt);
+              const reasonKey = snap.reason || 'auto';
+              const wCount = Number(snap.workoutCount) || 0;
+              const sCount = Number(snap.setCount) || 0;
+              const cCount = Number(snap.customExerciseCount) || 0;
+              const ver = Number(snap.dataVersion) || 1;
+              return `
+                <div class="snapshot-row" data-snapshot-id="${escapeHtml(snap.id)}" data-snapshot-reason="${escapeHtml(reasonKey)}">
+                  <div class="snapshot-info">
+                    <div class="snapshot-top">
+                      <span class="snapshot-time">${escapeHtml(dt)}</span>
+                      <span class="snapshot-badge snapshot-badge-${escapeHtml(reasonKey)}">${escapeHtml(getSnapshotReasonLabel(reasonKey))}</span>
+                    </div>
+                    <div class="snapshot-meta">${escapeHtml(t('snapshotMetaLine', wCount, sCount, cCount, ver))}</div>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm snapshot-restore-btn" data-restore-snapshot="${escapeHtml(snap.id)}">
+                    ${escapeHtml(t('restoreBtn'))}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>`;
+
+    return `
+      <div class="card settings-card" id="snapshots-card">
+        <div class="snapshots-header-row">
+          <h2 class="section-title">${escapeHtml(t('snapshotsSection', snapshots.length))}</h2>
+          ${available ? `<button type="button" id="btn-create-snapshot" class="btn btn-outline-accent btn-sm">${escapeHtml(t('createSnapshotBtn'))}</button>` : ''}
+        </div>
+        <p class="setting-desc block-desc">${escapeHtml(t('snapshotsDesc'))}</p>
+        ${listHtml}
+      </div>
+    `;
+  }
 
   function render() {
     if (!containerEl) return;
@@ -39,6 +106,10 @@ export function createSettingsView(app) {
     const customList = exerciseLibrary.customExercises || [];
     const wgerCount = exerciseLibrary.wgerExercises.length;
     const wgerZhCount = exerciseLibrary.meta?.zhCount || 0;
+    const backupMeta = backupManager.getMeta();
+    const lastExportHtml = backupMeta.lastExportedAt
+      ? t('lastExportText', formatDateTimeLocal(backupMeta.lastExportedAt), backupMeta.lastExportedVersion || 0)
+      : escapeHtml(t('neverExportedText'));
 
     containerEl.innerHTML = `
       <section class="view-settings">
@@ -106,6 +177,7 @@ export function createSettingsView(app) {
           <div class="data-stats-pill">
             ${t('localStatsText', workoutsCount, customList.length)}
           </div>
+          <div class="export-meta-line" id="export-meta-line">${lastExportHtml}</div>
 
           <div class="settings-btn-stack">
             <button type="button" id="btn-export-json" class="btn btn-primary btn-full">
@@ -122,6 +194,9 @@ export function createSettingsView(app) {
             </button>
           </div>
         </div>
+
+        <!-- IndexedDB Local Auto-Snapshots & Restore -->
+        ${renderSnapshotsCard()}
 
         <!-- Custom Exercises Management -->
         <div class="card settings-card">
@@ -168,7 +243,15 @@ export function createSettingsView(app) {
     const { signal } = abortCtrl;
 
     await app.refreshWorkoutsCache();
+    await refreshSnapshots();
     render();
+
+    if (unsubscribeBackup) unsubscribeBackup();
+    unsubscribeBackup = backupManager.onStatusChange(async () => {
+      if (!containerEl || isRestoring) return;
+      snapshots = await backupManager.listSnapshots();
+      if (containerEl) render();
+    });
 
     container.addEventListener('click', async (e) => {
       const langBtn = e.target.closest('[data-lang-choice]');
@@ -201,11 +284,89 @@ export function createSettingsView(app) {
       }
 
       if (e.target.closest('#btn-export-json')) {
-        const data = await db.exportAllData();
-        const jsonStr = JSON.stringify(data, null, 2);
-        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-        triggerDownload(blob, `ookm-fitness-backup-${getTodayDateStr()}.json`);
-        showToast(t('exportedJsonToast'), 'success');
+        try {
+          await backupManager.exportBackupJson();
+          app.updateExportReminder();
+          render();
+          showToast(t('exportedJsonToast'), 'success');
+        } catch (err) {
+          console.error('Export JSON failed:', err);
+          showToast(t('importFailToast', err.message || 'Export error'), 'error');
+        }
+        return;
+      }
+
+      if (e.target.closest('#btn-create-snapshot')) {
+        const btn = e.target.closest('#btn-create-snapshot');
+        btn.disabled = true;
+        try {
+          const res = await backupManager.createSnapshot({ reason: 'manual', force: false });
+          snapshots = await backupManager.listSnapshots();
+          render();
+          if (res.saved) {
+            showToast(t('snapshotCreatedToast'), 'success');
+          } else if (res.reason === 'duplicate') {
+            showToast(t('snapshotUnchangedToast'), 'info');
+          } else if (res.reason === 'empty-initial' || res.reason === 'empty') {
+            showToast(t('snapshotsEmpty'), 'info');
+          } else {
+            showToast(t('snapshotFailedToast'), 'error');
+          }
+        } catch (err) {
+          console.error(err);
+          btn.disabled = false;
+          showToast(t('snapshotFailedToast'), 'error');
+        }
+        return;
+      }
+
+      const restoreBtn = e.target.closest('[data-restore-snapshot]');
+      if (restoreBtn) {
+        if (isRestoring) return;
+        const snapId = restoreBtn.dataset.restoreSnapshot;
+        const inspected = await backupManager.inspectSnapshotForRestore(snapId);
+        if (!inspected.valid || !inspected.snapshot) {
+          showToast(t('restoreCorruptToast'), 'error');
+          return;
+        }
+
+        const snap = inspected.snapshot;
+        const dt = formatDateTimeLocal(snap.createdAt);
+        const wCount = Array.isArray(snap.payload?.workouts) ? snap.payload.workouts.length : 0;
+        const cCount = Array.isArray(snap.payload?.customExercises) ? snap.payload.customExercises.length : 0;
+        const ver = Number(snap.dataVersion) || 1;
+
+        const confirmed = await showConfirmDialog({
+          title: t('restoreConfirmTitle'),
+          message: t('restoreConfirmMsg', dt, wCount, cCount, ver),
+          confirmText: t('restoreConfirmBtn'),
+          cancelText: t('cancel'),
+          danger: true
+        });
+        if (!confirmed) return;
+
+        isRestoring = true;
+        restoreBtn.disabled = true;
+        restoreBtn.textContent = t('restoringBtn');
+
+        try {
+          const res = await backupManager.restoreSnapshot(snapId);
+          await app.reloadAllState();
+          snapshots = await backupManager.listSnapshots();
+          render();
+          showToast(t('restoreSuccessToast', res.workoutsRestored), 'success');
+        } catch (err) {
+          console.error('Snapshot restore failed:', err);
+          restoreBtn.disabled = false;
+          restoreBtn.textContent = t('restoreBtn');
+          if (err?.code === 'INVALID_SNAPSHOT') {
+            showToast(t('restoreCorruptToast'), 'error');
+          } else {
+            showToast(t('restoreFailToast', err?.message || 'Unknown error'), 'error');
+          }
+        } finally {
+          isRestoring = false;
+        }
         return;
       }
 
@@ -268,7 +429,8 @@ export function createSettingsView(app) {
         try {
           const text = await file.text();
           const parsed = JSON.parse(text);
-          if (!parsed || !Array.isArray(parsed.workouts)) {
+          const check = validateBackupPayload(parsed);
+          if (!check.valid) {
             throw new Error(t('importInvalidErr'));
           }
 
@@ -284,8 +446,12 @@ export function createSettingsView(app) {
           });
           if (!confirmed) return;
 
+          // Save safety pre-restore snapshot before overwriting
+          await backupManager.createSnapshot({ reason: 'pre-restore', force: true, skipEmpty: false });
           const res = await db.importAllData(parsed);
+          await backupManager.syncAfterExternalImport();
           await app.reloadAllState();
+          snapshots = await backupManager.listSnapshots();
           render();
           showToast(t('importSuccessToast', res.workoutsRestored), 'success');
         } catch (err) {
@@ -297,6 +463,10 @@ export function createSettingsView(app) {
   }
 
   function unmount() {
+    if (unsubscribeBackup) {
+      unsubscribeBackup();
+      unsubscribeBackup = null;
+    }
     if (abortCtrl) {
       abortCtrl.abort();
       abortCtrl = null;
