@@ -15,10 +15,12 @@ import {
   MUSCLE_GROUPS,
   TENSION_TYPES,
   RESISTANCE_PROFILES,
+  DELT_HEADS,
   exerciseLibrary,
   getMuscleLabel,
   getTensionLabel,
   getResistanceProfileLabel,
+  getDeltHeadLabel,
   getExerciseDisplayName,
   getExerciseSecondaryName
 } from '../exercises.js';
@@ -331,6 +333,7 @@ export function createTodayView(app) {
     const focusEx = focusExerciseId ? exerciseLibrary.getById(focusExerciseId) : null;
     let searchQuery = focusEx ? getExerciseDisplayName(focusEx) : (initialOptions.initialQuery || '');
     let selectedMuscle = 'all';
+    let selectedDeltHead = 'all';
     let selectedTension = 'all';
     let selectedProfile = 'all';
 
@@ -360,6 +363,16 @@ export function createTodayView(app) {
           ${MUSCLE_GROUPS.map((m) => `
             <button type="button" class="chip" data-muscle="${m.key}">${escapeHtml(getMuscleLabel(m.key))}</button>
           `).join('')}
+        </div>
+
+        <div class="picker-filter-row" id="picker-delt-row" hidden>
+          <span class="picker-filter-label">${escapeHtml(t('deltFilterLabel'))}</span>
+          <div class="delt-chips-wrap" id="picker-delt-chips" aria-label="${escapeHtml(t('deltFilterLabel'))}">
+            <button type="button" class="chip chip-sm chip-delt active" data-delt="all">${escapeHtml(t('deltAll'))}</button>
+            ${DELT_HEADS.map((dh) => `
+              <button type="button" class="chip chip-sm chip-delt chip-delt-${dh.key}" data-delt="${dh.key}">${escapeHtml(getDeltHeadLabel(dh.key))}</button>
+            `).join('')}
+          </div>
         </div>
 
         <div class="picker-filter-row">
@@ -394,6 +407,8 @@ export function createTodayView(app) {
     const countEl = backdrop.querySelector('#picker-count-bar');
     const searchInput = backdrop.querySelector('#picker-search-input');
     const chipsWrap = backdrop.querySelector('#picker-muscle-chips');
+    const deltRow = backdrop.querySelector('#picker-delt-row');
+    const deltWrap = backdrop.querySelector('#picker-delt-chips');
     const tensionWrap = backdrop.querySelector('#picker-tension-chips');
     const profileWrap = backdrop.querySelector('#picker-profile-chips');
 
@@ -414,6 +429,8 @@ export function createTodayView(app) {
       const tensionTag = `<span class="tension-badge ${tensionCls}">${escapeHtml(getTensionLabel(ex.lengthened_tension))}</span>`;
       const profileKey = ex.resistance_profile || 'unclassified';
       const profileTag = `<span class="profile-badge profile-${profileKey}">${escapeHtml(getResistanceProfileLabel(profileKey))}</span>`;
+      const deltLabel = getDeltHeadLabel(ex.delt_head);
+      const deltTag = deltLabel ? `<span class="delt-badge delt-${ex.delt_head}">${escapeHtml(deltLabel)}</span>` : '';
       const equipText = exerciseLibrary.formatEquipment(ex.equipment);
       const simUrl = getMuscleSimUrl(ex.id);
       const isFocused = focusExerciseId && ex.id === focusExerciseId;
@@ -429,6 +446,7 @@ export function createTodayView(app) {
             <div class="picker-item-tags">
               ${tensionTag}
               ${profileTag}
+              ${deltTag}
               ${primaryTags}
               ${secondaryTags}
               <span class="equip-tag">${escapeHtml(equipText)}</span>
@@ -446,6 +464,7 @@ export function createTodayView(app) {
       let items = exerciseLibrary.search({
         query: searchQuery,
         muscle: selectedMuscle,
+        deltHead: selectedMuscle === 'shoulders' ? selectedDeltHead : 'all',
         tension: selectedTension,
         profile: selectedProfile,
         limit
@@ -518,6 +537,20 @@ export function createTodayView(app) {
       if (!chip) return;
       selectedMuscle = chip.dataset.muscle;
       chipsWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
+      const isShoulders = selectedMuscle === 'shoulders';
+      deltRow.hidden = !isShoulders;
+      if (!isShoulders) {
+        selectedDeltHead = 'all';
+        deltWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.delt === 'all'));
+      }
+      renderList();
+    });
+
+    deltWrap.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip[data-delt]');
+      if (!chip) return;
+      selectedDeltHead = chip.dataset.delt;
+      deltWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
       renderList();
     });
 

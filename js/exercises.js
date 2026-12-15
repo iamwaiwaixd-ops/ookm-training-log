@@ -51,6 +51,19 @@ export const RESISTANCE_PROFILES = [
 
 export const RESISTANCE_PROFILE_MAP = Object.fromEntries(RESISTANCE_PROFILES.map((item) => [item.key, item]));
 
+export const DELT_HEADS = [
+  { key: 'front', i18nKey: 'deltFront', zh: '前三角', en: 'Front Delt' },
+  { key: 'mid',   i18nKey: 'deltMid',   zh: '中三角', en: 'Side Delt' },
+  { key: 'rear',  i18nKey: 'deltRear',  zh: '後三角', en: 'Rear Delt' }
+];
+
+export const DELT_HEAD_MAP = Object.fromEntries(DELT_HEADS.map((item) => [item.key, item]));
+
+export function getDeltHeadLabel(key) {
+  const item = DELT_HEAD_MAP[key];
+  return item ? t(item.i18nKey) : '';
+}
+
 export function getTensionLabel(key) {
   const item = TENSION_MAP[key];
   return item ? t(item.i18nKey) : t('tensionUnclassified');
@@ -137,16 +150,23 @@ class ExerciseLibrary {
       : '';
     const profileKey = RESISTANCE_PROFILE_MAP[ex.resistance_profile] ? ex.resistance_profile : 'unclassified';
     const profileSearchTokens = `${profileKey} ${RESISTANCE_PROFILE_MAP[profileKey].zh} ${RESISTANCE_PROFILE_MAP[profileKey].en}`;
+    const deltKey = DELT_HEAD_MAP[ex.delt_head]
+      ? ex.delt_head
+      : (ex.delt_head === 'unclassified' ? 'unclassified' : null);
+    const deltSearchTokens = DELT_HEAD_MAP[deltKey]
+      ? `${deltKey} ${DELT_HEAD_MAP[deltKey].zh} ${DELT_HEAD_MAP[deltKey].en} mid delt`
+      : '';
 
     return {
       ...ex,
       muscle_sim_id: ex.muscle_sim_id || getMuscleSimId(ex.id),
       lengthened_tension: tensionKey,
       resistance_profile: profileKey,
+      delt_head: deltKey,
       primaryMuscles: primary,
       secondaryMuscles: secondary,
       equipment: equip,
-      _searchHaystack: `${ex.nameZh || ''} ${ex.nameEn || ''} ${muscleSearchTokens} ${equipSearchTokens} ${tensionSearchTokens} ${profileSearchTokens}`.toLowerCase()
+      _searchHaystack: `${ex.nameZh || ''} ${ex.nameEn || ''} ${muscleSearchTokens} ${equipSearchTokens} ${tensionSearchTokens} ${profileSearchTokens} ${deltSearchTokens}`.toLowerCase()
     };
   }
 
@@ -185,7 +205,7 @@ class ExerciseLibrary {
     return dedupeArray(labels).join(' / ');
   }
 
-  search({ query = '', muscle = 'all', tension = 'all', profile = 'all', limit = 120 } = {}) {
+  search({ query = '', muscle = 'all', deltHead = 'all', tension = 'all', profile = 'all', limit = 120 } = {}) {
     const q = query.trim().toLowerCase();
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
     const all = this.getAll();
@@ -195,7 +215,15 @@ class ExerciseLibrary {
     for (let i = 0; i < all.length; i++) {
       const ex = all[i];
       if (muscle && muscle !== 'all') {
-        if (!ex.primaryMuscles.includes(muscle)) continue;
+        if (muscle === 'shoulders') {
+          if (deltHead && deltHead !== 'all') {
+            if (ex.delt_head !== deltHead) continue;
+          } else {
+            if (!ex.primaryMuscles.includes('shoulders') && !ex.delt_head) continue;
+          }
+        } else {
+          if (!ex.primaryMuscles.includes(muscle)) continue;
+        }
       }
       if (tension && tension !== 'all') {
         if (ex.lengthened_tension !== tension) continue;
