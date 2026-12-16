@@ -26,8 +26,22 @@ export function calcEpley1RM(weight, reps) {
   return Math.round(w * (1 + r / 30) * 10) / 10;
 }
 
-export function isEffectiveSet(set) {
+export function isDropSet(set) {
+  return set?.setType === 'drop';
+}
+
+/**
+ * A drop segment extends the previous set: it adds tonnage/reps but is not
+ * counted as an extra effective/completed set when the set it extends was
+ * completed. A standalone drop row (no completed set before it) still counts.
+ */
+export function isDropExtension(set, prevSet) {
+  return isDropSet(set) && !!prevSet && prevSet.completed !== false && (Number(prevSet.reps) || 0) > 0;
+}
+
+export function isEffectiveSet(set, prevSet = null) {
   if (!set || set.completed === false) return false;
+  if (isDropExtension(set, prevSet)) return false;
   const reps = Number(set.reps) || 0;
   if (reps <= 0) return false;
   const rir = Number(set.rir);
@@ -82,14 +96,17 @@ export function calcWorkoutSummary(workout) {
     if (ex) {
       for (const m of ex.primaryMuscles || []) muscles.add(m);
     }
-    for (const s of entry.sets || []) {
-      totalSets++;
+    const sets = entry.sets || [];
+    for (let i = 0; i < sets.length; i++) {
+      const s = sets[i];
+      const dropExt = isDropExtension(s, sets[i - 1]);
+      if (!dropExt) totalSets++;
       if (s.completed !== false) {
-        completedSets++;
+        if (!dropExt) completedSets++;
         const w = Number(s.weight) || 0;
         const r = Number(s.reps) || 0;
         tonnage += w * r;
-        if (isEffectiveSet(s)) {
+        if (isEffectiveSet(s, sets[i - 1])) {
           effectiveSets++;
         }
       }
@@ -121,21 +138,24 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
       const ex = resolveEntryExercise(entry);
       const primaryMuscles = Array.from(new Set(ex?.primaryMuscles || []));
 
-      for (const s of entry.sets || []) {
+      const sets = entry.sets || [];
+      for (let i = 0; i < sets.length; i++) {
+        const s = sets[i];
         if (s.completed === false) continue;
         const wKg = Number(s.weight) || 0;
         const reps = Number(s.reps) || 0;
         if (reps <= 0) continue;
 
-        totalCompletedSets++;
+        const dropExt = isDropExtension(s, sets[i - 1]);
+        if (!dropExt) totalCompletedSets++;
         totalTonnage += wKg * reps;
 
-        const effective = isEffectiveSet(s);
+        const effective = isEffectiveSet(s, sets[i - 1]);
         if (effective) totalEffectiveSets++;
 
         for (const m of primaryMuscles) {
           if (muscleCompletedSets[m] !== undefined) {
-            muscleCompletedSets[m] += 1;
+            if (!dropExt) muscleCompletedSets[m] += 1;
             if (effective) muscleEffectiveSets[m] += 1;
           }
         }
@@ -264,7 +284,9 @@ export function calcExerciseProgression(workouts, exerciseId) {
   for (const w of workouts) {
     for (const entry of w.entries || []) {
       if (entry.exerciseId !== exerciseId) continue;
-      for (const s of entry.sets || []) {
+      const sets = entry.sets || [];
+      for (let i = 0; i < sets.length; i++) {
+        const s = sets[i];
         if (s.completed === false) continue;
         const weight = Number(s.weight) || 0;
         const reps = Number(s.reps) || 0;
@@ -285,7 +307,7 @@ export function calcExerciseProgression(workouts, exerciseId) {
           cur.bestSetText = `${weight}kg × ${reps}`;
         }
         cur.tonnage += weight * reps;
-        cur.sets += 1;
+        if (!isDropExtension(s, sets[i - 1])) cur.sets += 1;
         byDate.set(w.date, cur);
       }
     }
@@ -335,6 +357,8 @@ export function generateWorkoutsCSV(workouts) {
     '動作英文名',
     '主要肌肉群',
     '組數序號',
+    '組類型',
+    '組合',
     '重量(kg)',
     '次數',
     'RIR',
@@ -363,14 +387,18 @@ export function generateWorkoutsCSV(workouts) {
         .map((k) => MUSCLE_GROUPS.find((m) => m.key === k)?.label || k)
         .join('/');
 
+      const groupLabel = entry.groupType === 'superset' ? 'Super set'
+        : entry.groupType === 'giant' ? 'Giant set' : '';
       let setIdx = 0;
-      for (const s of entry.sets || []) {
+      const sets = entry.sets || [];
+      for (let i = 0; i < sets.length; i++) {
+        const s = sets[i];
         if (s.completed === false) continue;
-        setIdx++;
+        if (!isDropExtension(s, sets[i - 1])) setIdx++;
         const weight = Number(s.weight) || 0;
         const reps = Number(s.reps) || 0;
         const rir = Number.isFinite(Number(s.rir)) ? Number(s.rir) : '';
-        const eff = isEffectiveSet(s) ? '是' : '否';
+        const eff = isEffectiveSet(s, sets[i - 1]) ? '是' : '否';
         const ton = Math.round(weight * reps * 10) / 10;
         const e1rm = calcEpley1RM(weight, reps);
 
@@ -380,6 +408,8 @@ export function generateWorkoutsCSV(workouts) {
           en,
           muscles,
           setIdx,
+          isDropSet(s) ? 'Drop set' : '正常組',
+          groupLabel,
           weight,
           reps,
           rir,

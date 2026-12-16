@@ -64,12 +64,15 @@ export function canonicalizeRecords(payload) {
       entries: (Array.isArray(w?.entries) ? w.entries : []).map((e) => ({
         id: String(e?.id || ''),
         exerciseId: String(e?.exerciseId || ''),
+        groupId: e?.groupId ? String(e.groupId) : null,
+        groupType: e?.groupType === 'superset' || e?.groupType === 'giant' ? e.groupType : null,
         sets: (Array.isArray(e?.sets) ? e.sets : []).map((s) => ({
           id: String(s?.id || ''),
           weight: s?.weight === '' || s?.weight === null || s?.weight === undefined ? '' : Number(s.weight),
           reps: s?.reps === '' || s?.reps === null || s?.reps === undefined ? '' : Number(s.reps),
           rir: Number.isFinite(Number(s?.rir)) ? Number(s.rir) : 2,
-          completed: s?.completed !== false
+          completed: s?.completed !== false,
+          setType: s?.setType === 'drop' ? 'drop' : 'normal'
         }))
       }))
     }))

@@ -52,14 +52,15 @@ export function createHistoryView(app) {
                   const sets = entry.sets || [];
                   return `
                     <div class="history-ex-block">
-                      <div class="history-ex-name">${escapeHtml(getExerciseDisplayName(ex))}</div>
+                      <div class="history-ex-name">${escapeHtml(getExerciseDisplayName(ex))}${entry.groupType ? ` <span class="group-badge group-badge-${entry.groupType}">${entry.groupType === 'giant' ? 'Giant set' : 'Super set'}</span>` : ''}</div>
                       <div class="history-sets-list">
                         ${sets.map((s, idx) => {
-                          const eff = isEffectiveSet(s);
+                          const eff = isEffectiveSet(s, sets[idx - 1]);
                           const pending = s.completed === false;
+                          const isDrop = s.setType === 'drop';
                           return `
-                            <div class="history-set-line ${pending ? 'pending' : ''}">
-                              <span class="h-set-idx">${escapeHtml(t('setNumber', idx + 1))}</span>
+                            <div class="history-set-line ${pending ? 'pending' : ''} ${isDrop ? 'history-drop-line' : ''}">
+                              <span class="h-set-idx">${isDrop ? '↳ Drop' : escapeHtml(t('setNumber', idx + 1))}</span>
                               <span class="h-set-val">${escapeHtml(t('setValFmt', s.weight, s.reps))}</span>
                               <span class="h-set-rir ${eff ? 'eff' : ''}">RIR ${s.rir}${pending ? escapeHtml(t('setPendingTag')) : ''}</span>
                             </div>

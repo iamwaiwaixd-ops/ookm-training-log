@@ -66,9 +66,48 @@ export function createTodayView(app) {
   let saveDebounce = null;
   let renderedTimerSignature = '';
   let isSubmittingExercise = false;
+  // Pending super/giant group waiting for more exercises to be picked:
+  // { groupId, groupType, remaining, date }
+  let pendingGroup = null;
+
+  const GROUP_TARGET = { superset: 2, giant: 3 };
+  const groupTypeName = (type) => (type === 'giant' ? 'Giant set' : 'Super set');
+
+  function groupMembers(groupId) {
+    if (!groupId || !currentWorkout) return [];
+    return currentWorkout.entries
+      .map((entry, idx) => ({ entry, idx }))
+      .filter(({ entry }) => entry.groupId === groupId);
+  }
+
+  function groupLetter(groupId) {
+    const seen = [];
+    for (const entry of currentWorkout?.entries || []) {
+      if (entry.groupId && !seen.includes(entry.groupId)) seen.push(entry.groupId);
+    }
+    const i = seen.indexOf(groupId);
+    return i >= 0 ? String.fromCharCode(65 + (i % 26)) : '';
+  }
+
+  /**
+   * No rest inside a drop sequence or between exercises of a super/giant
+   * group; rest timer only starts after the last drop / last group exercise.
+   */
+  function shouldStartRestAfter(entryIdx, setIdx) {
+    const entry = currentWorkout?.entries[entryIdx];
+    if (!entry) return true;
+    const nextSet = entry.sets[setIdx + 1];
+    if (nextSet?.setType === 'drop') return false;
+    if (entry.groupId) {
+      const members = groupMembers(entry.groupId);
+      if (members.length > 1 && members[members.length - 1].idx !== entryIdx) return false;
+    }
+    return true;
+  }
 
   async function loadWorkoutForDate(dateStr, specificWorkoutId = null) {
     activeDate = dateStr || getTodayDateStr();
+    if (pendingGroup && pendingGroup.date !== activeDate) pendingGroup = null;
     let found = null;
     if (specificWorkoutId) {
       found = await db.getWorkoutById(specificWorkoutId);
@@ -235,12 +274,16 @@ export function createTodayView(app) {
     const lastBest = findLastSessionBestSet(entry.exerciseId);
     const hasSets = entry.sets.length > 0;
 
+    let normalSetCount = 0;
     const setsHtml = entry.sets.map((s, sIdx) => {
       const isDone = s.completed !== false;
-      const isEff = isDone && Number(s.reps) > 0 && Number(s.rir) >= 0 && Number(s.rir) <= 3;
+      const isDrop = s.setType === 'drop';
+      if (!isDrop) normalSetCount++;
+      const setLabel = isDrop ? '↳' : String(normalSetCount);
+      const isEff = isDone && !isDrop && Number(s.reps) > 0 && Number(s.rir) >= 0 && Number(s.rir) <= 3;
       return `
-        <div class="set-row ${isDone ? 'set-completed' : 'set-pending'}" data-entry-idx="${entryIdx}" data-set-idx="${sIdx}">
-          <span class="set-num">${sIdx + 1}</span>
+        <div class="set-row ${isDone ? 'set-completed' : 'set-pending'} ${isDrop ? 'set-drop' : ''}" data-entry-idx="${entryIdx}" data-set-idx="${sIdx}">
+          <span class="set-num ${isDrop ? 'set-num-drop' : ''}" title="${isDrop ? escapeHtml(t('dropSetLabel')) : ''}">${setLabel}</span>
           <input
             type="number"
             inputmode="decimal"
@@ -285,8 +328,17 @@ export function createTodayView(app) {
       `;
     }).join('');
 
+    const members = entry.groupId ? groupMembers(entry.groupId) : [];
+    const groupPos = members.findIndex((m) => m.idx === entryIdx) + 1;
+    const groupBadgeHtml = entry.groupId ? `
+            <div class="group-badge-row">
+              <span class="group-badge group-badge-${entry.groupType || 'superset'}">🔗 ${escapeHtml(t('groupBadge', groupTypeName(entry.groupType), groupLetter(entry.groupId), groupPos, members.length))}</span>
+              ${pendingGroup?.groupId === entry.groupId ? `<span class="group-waiting">${escapeHtml(t('groupWaiting', groupTypeName(entry.groupType), pendingGroup.remaining))}</span>` : ''}
+              <button type="button" class="btn-group-unlink" data-action="unlink-group" data-entry-idx="${entryIdx}">${escapeHtml(t('unlinkGroupBtn'))}</button>
+            </div>` : '';
+
     return `
-      <article class="card exercise-card" data-entry-idx="${entryIdx}" data-entry-id="${escapeHtml(entry.id || '')}" data-exercise-id="${escapeHtml(entry.exerciseId || '')}">
+      <article class="card exercise-card ${entry.groupId ? `exercise-card-grouped grouped-${entry.groupType || 'superset'}` : ''}" data-entry-idx="${entryIdx}" data-entry-id="${escapeHtml(entry.id || '')}" data-exercise-id="${escapeHtml(entry.exerciseId || '')}">
         <div class="exercise-card-head">
           <div class="exercise-title-wrap">
             <h2 class="exercise-title">${escapeHtml(displayName)}</h2>
@@ -297,6 +349,7 @@ export function createTodayView(app) {
               ${simUrl ? `<a class="muscle-sim-link" href="${escapeHtml(simUrl)}" target="_blank" rel="noopener">${escapeHtml(t('openMuscleSim'))}</a>` : ''}
             </div>
             ${ex?.setupNote ? `<div class="exercise-setup-note">${escapeHtml(getLang() === 'en' ? (ex.setupNote.en || ex.setupNote.zh) : (ex.setupNote.zh || ex.setupNote.en))}</div>` : ''}
+            ${groupBadgeHtml}
             ${lastBest ? `<div class="last-session-hint">${escapeHtml(t('lastRef', lastBest.weight, lastBest.reps, lastBest.rir))}</div>` : ''}
           </div>
           <button type="button" class="btn-icon-ghost" data-action="remove-entry" data-entry-idx="${entryIdx}" aria-label="${escapeHtml(t('removeExerciseAria'))}" title="${escapeHtml(t('removeExerciseAria'))}">✕</button>
@@ -328,6 +381,15 @@ export function createTodayView(app) {
             <button type="button" class="btn btn-primary btn-full" data-action="add-set" data-entry-idx="${entryIdx}">
               ${escapeHtml(t('addFirstSet'))}
             </button>
+          `}
+        </div>
+        <div class="technique-actions">
+          <button type="button" class="btn btn-technique" data-action="add-drop-set" data-entry-idx="${entryIdx}">${escapeHtml(t('addDropSet'))}</button>
+          ${entry.groupId ? `
+            <button type="button" class="btn btn-technique" data-action="add-to-group" data-entry-idx="${entryIdx}">${escapeHtml(t('addToGroupBtn'))}</button>
+          ` : `
+            <button type="button" class="btn btn-technique" data-action="make-group" data-group-type="superset" data-entry-idx="${entryIdx}">${escapeHtml(t('superSetBtn'))}</button>
+            <button type="button" class="btn btn-technique" data-action="make-group" data-group-type="giant" data-entry-idx="${entryIdx}">${escapeHtml(t('giantSetBtn'))}</button>
           `}
         </div>
       </article>
@@ -946,12 +1008,16 @@ export function createTodayView(app) {
       reps: lastBest ? lastBest.reps : '',
       rir: lastBest ? lastBest.rir : 2,
       completed: false,
-      completedAt: null
+      completedAt: null,
+      setType: 'normal'
     };
 
+    const joinGroup = pendingGroup && pendingGroup.date === activeDate ? pendingGroup : null;
     const newEntry = {
       id: generateId('ent'),
       exerciseId: ex.id,
+      groupId: joinGroup ? joinGroup.groupId : null,
+      groupType: joinGroup ? joinGroup.groupType : null,
       exerciseSnapshot: {
         nameEn: ex.nameEn,
         nameZh: ex.nameZh,
@@ -963,6 +1029,10 @@ export function createTodayView(app) {
     };
 
     currentWorkout.entries.push(newEntry);
+    if (joinGroup) {
+      joinGroup.remaining -= 1;
+      if (joinGroup.remaining <= 0) pendingGroup = null;
+    }
     try {
       await persistWorkout();
     } catch (err) {
@@ -1005,15 +1075,20 @@ export function createTodayView(app) {
       reps,
       rir: Number.isFinite(rir) ? rir : 2,
       completed: autoComplete,
-      completedAt: autoComplete ? new Date().toISOString() : null
+      completedAt: autoComplete ? new Date().toISOString() : null,
+      setType: 'normal'
     });
 
     await persistWorkout();
     renderEntriesList();
 
     if (autoComplete) {
-      restTimer.start(app.state.settings.defaultRestSeconds);
-      showToast(t('setCompletedToast', entry.sets.length), 'success');
+      if (shouldStartRestAfter(entryIdx, entry.sets.length - 1)) {
+        restTimer.start(app.state.settings.defaultRestSeconds);
+        showToast(t('setCompletedToast', entry.sets.length), 'success');
+      } else {
+        showToast(t('noRestNextToast'), 'success');
+      }
     }
   }
 
@@ -1043,8 +1118,94 @@ export function createTodayView(app) {
     renderEntriesList();
 
     if (nextDone) {
-      restTimer.start(app.state.settings.defaultRestSeconds);
+      if (shouldStartRestAfter(entryIdx, setIdx)) {
+        restTimer.start(app.state.settings.defaultRestSeconds);
+      } else if (entry.sets[setIdx + 1]?.setType === 'drop') {
+        showToast(t('dropNoRestToast'), 'success');
+      } else {
+        showToast(t('noRestNextToast'), 'success');
+      }
     }
+  }
+
+  async function handleAddDropSet(entryIdx) {
+    const entry = currentWorkout?.entries[entryIdx];
+    if (!entry) return;
+    const prev = entry.sets[entry.sets.length - 1];
+    if (!prev) {
+      showToast(t('dropNeedSetErr'), 'error');
+      return;
+    }
+    const prevWeight = Number(prev.weight) || 0;
+    // Suggest ~20% reduction, rounded to nearest 0.5kg; fully editable.
+    const dropWeight = prevWeight > 0 ? Math.round(prevWeight * 0.8 * 2) / 2 : '';
+    entry.sets.push({
+      id: generateId('set'),
+      weight: dropWeight,
+      reps: '',
+      rir: 0,
+      completed: false,
+      completedAt: null,
+      setType: 'drop'
+    });
+    restTimer.stop();
+    await persistWorkout();
+    renderEntriesList();
+    showToast(t('dropAddedToast'), 'success');
+  }
+
+  async function handleMakeGroup(entryIdx, groupType) {
+    const entry = currentWorkout?.entries[entryIdx];
+    if (!entry || entry.groupId) return;
+    const target = GROUP_TARGET[groupType] || 2;
+    const groupId = generateId('grp');
+    entry.groupId = groupId;
+    entry.groupType = groupType;
+    let joined = 1;
+    for (let i = entryIdx + 1; i < currentWorkout.entries.length && joined < target; i++) {
+      const other = currentWorkout.entries[i];
+      if (other.groupId) continue;
+      other.groupId = groupId;
+      other.groupType = groupType;
+      joined++;
+    }
+    await persistWorkout();
+    renderEntriesList();
+    if (joined < target) {
+      pendingGroup = { groupId, groupType, remaining: target - joined, date: activeDate };
+      renderEntriesList();
+      showToast(t('groupPickNext', groupTypeName(groupType)), 'info');
+      openExercisePickerModal();
+    } else {
+      showToast(t('groupFormedToast', groupTypeName(groupType), joined), 'success');
+    }
+  }
+
+  async function handleAddToGroup(entryIdx) {
+    const entry = currentWorkout?.entries[entryIdx];
+    if (!entry?.groupId) return;
+    pendingGroup = { groupId: entry.groupId, groupType: entry.groupType || 'superset', remaining: 1, date: activeDate };
+    renderEntriesList();
+    showToast(t('groupPickNext', groupTypeName(entry.groupType)), 'info');
+    openExercisePickerModal();
+  }
+
+  async function handleUnlinkGroup(entryIdx) {
+    const entry = currentWorkout?.entries[entryIdx];
+    if (!entry?.groupId) return;
+    const groupId = entry.groupId;
+    entry.groupId = null;
+    entry.groupType = null;
+    // A lone remaining member is no longer a group.
+    const rest = groupMembers(groupId);
+    if (rest.length === 1) {
+      rest[0].entry.groupId = null;
+      rest[0].entry.groupType = null;
+    }
+    if (pendingGroup?.groupId === groupId) pendingGroup = null;
+    await persistWorkout();
+    renderEntriesList();
+    showToast(t('groupUnlinkedToast'));
   }
 
   async function handleDeleteSet(entryIdx, setIdx) {
@@ -1070,7 +1231,16 @@ export function createTodayView(app) {
       });
       if (!ok) return;
     }
+    const removedGroupId = entry.groupId;
     currentWorkout.entries.splice(entryIdx, 1);
+    if (removedGroupId) {
+      const rest = groupMembers(removedGroupId);
+      if (rest.length === 1) {
+        rest[0].entry.groupId = null;
+        rest[0].entry.groupType = null;
+      }
+      if (pendingGroup?.groupId === removedGroupId && rest.length === 0) pendingGroup = null;
+    }
     await persistWorkout();
     renderEntriesList();
     showToast(t('removedExToast'));
@@ -1207,6 +1377,14 @@ export function createTodayView(app) {
 
       if (action === 'add-set') {
         await handleAddSet(Number(btn.dataset.entryIdx), false);
+      } else if (action === 'add-drop-set') {
+        await handleAddDropSet(Number(btn.dataset.entryIdx));
+      } else if (action === 'make-group') {
+        await handleMakeGroup(Number(btn.dataset.entryIdx), btn.dataset.groupType);
+      } else if (action === 'add-to-group') {
+        await handleAddToGroup(Number(btn.dataset.entryIdx));
+      } else if (action === 'unlink-group') {
+        await handleUnlinkGroup(Number(btn.dataset.entryIdx));
       } else if (action === 'copy-complete-set') {
         await handleAddSet(Number(btn.dataset.entryIdx), true);
       } else if (action === 'remove-entry') {

@@ -380,13 +380,16 @@ class StorageRepository {
           id: e.id || generateId('ent'),
           exerciseId: e.exerciseId,
           exerciseSnapshot: e.exerciseSnapshot || null,
+          groupId: typeof e.groupId === 'string' && e.groupId ? e.groupId : null,
+          groupType: e.groupType === 'superset' || e.groupType === 'giant' ? e.groupType : null,
           sets: Array.isArray(e.sets) ? e.sets.map((s) => ({
             id: s.id || generateId('set'),
             weight: Number(s.weight) || 0,
             reps: Math.max(0, parseInt(s.reps, 10) || 0),
             rir: Math.min(5, Math.max(0, Number.isFinite(Number(s.rir)) ? Math.round(Number(s.rir)) : 2)),
             completed: s.completed !== false,
-            completedAt: s.completedAt || null
+            completedAt: s.completedAt || null,
+            setType: s.setType === 'drop' ? 'drop' : 'normal'
           })) : []
         }))
       });
