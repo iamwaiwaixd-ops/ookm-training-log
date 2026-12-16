@@ -1089,6 +1089,8 @@ export function createTodayView(app) {
 
     container.innerHTML = `
       <section class="view-today">
+        <div id="rest-timer-bar" class="timer-bar timer-idle"></div>
+
         <header class="top-header">
           <div class="brand-row">
             <div class="brand-mark">
@@ -1109,8 +1111,6 @@ export function createTodayView(app) {
 
           <div class="today-summary" id="today-summary"></div>
         </header>
-
-        <div id="rest-timer-bar" class="timer-bar timer-idle"></div>
 
         <div id="today-entries-list" class="entries-list"></div>
 

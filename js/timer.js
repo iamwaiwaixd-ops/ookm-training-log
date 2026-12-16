@@ -167,20 +167,43 @@ class RestTimer {
       const ctx = this._audioCtx;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
 
-      const notes = [880, 1174.66];
+      // Louder three-note alert through a compressor, so it stays clear
+      // in a noisy gym without harsh clipping at near-full volume.
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -12;
+      compressor.knee.value = 12;
+      compressor.ratio.value = 12;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.18;
+      const master = ctx.createGain();
+      master.gain.value = 0.95;
+      compressor.connect(master);
+      master.connect(ctx.destination);
+
+      const notes = [1046.5, 1318.51, 1567.98];
       notes.forEach((freq, i) => {
         const osc = ctx.createOscillator();
+        const harmonic = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'sine';
+        const harmonicGain = ctx.createGain();
+        osc.type = 'triangle';
         osc.frequency.value = freq;
-        const start = ctx.currentTime + i * 0.18;
+        harmonic.type = 'sine';
+        harmonic.frequency.value = freq * 2;
+        harmonicGain.gain.value = 0.28;
+        const start = ctx.currentTime + i * 0.24;
         gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(0.24, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.17);
+        gain.gain.exponentialRampToValueAtTime(0.9, start + 0.015);
+        gain.gain.setValueAtTime(0.9, start + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.23);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        harmonic.connect(harmonicGain);
+        harmonicGain.connect(gain);
+        gain.connect(compressor);
         osc.start(start);
-        osc.stop(start + 0.18);
+        harmonic.start(start);
+        osc.stop(start + 0.24);
+        harmonic.stop(start + 0.24);
       });
     } catch {
       // ignore audio playback restrictions
