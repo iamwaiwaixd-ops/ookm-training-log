@@ -13,6 +13,17 @@ import { createHistoryView } from './views/history.js';
 import { createSettingsView } from './views/settings.js';
 import { escapeHtml, showToast } from './ui.js';
 
+const THEME_STORAGE_KEY = 'ookm_training_log_theme';
+
+function readSavedTheme() {
+  try {
+    const t = localStorage.getItem(THEME_STORAGE_KEY);
+    return t === 'original' || t === 'bold-v3' ? t : 'bold-v3';
+  } catch {
+    return 'bold-v3';
+  }
+}
+
 const TAB_LABEL_KEYS = {
   today: 'navToday',
   analytics: 'navAnalytics',
@@ -23,18 +34,37 @@ const TAB_LABEL_KEYS = {
 const app = {
   state: {
     activeTab: 'today',
+    theme: readSavedTheme(),
     settings: null,
     workouts: []
   },
   views: {},
   currentView: null,
 
+  getTheme() {
+    return this.state.theme;
+  },
+
+  setTheme(nextTheme, persist = true) {
+    const valid = nextTheme === 'original' ? 'original' : 'bold-v3';
+    this.state.theme = valid;
+    document.documentElement.dataset.theme = valid;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', valid === 'bold-v3' ? '#060608' : '#0B0B0D');
+    if (persist) {
+      try { localStorage.setItem(THEME_STORAGE_KEY, valid); } catch {}
+    }
+    return valid;
+  },
+
   updateNavLabels() {
-    document.querySelectorAll('.bottom-nav-btn[data-tab]').forEach((btn) => {
+    document.querySelectorAll('.bottom-nav-btn[data-tab], .bold-dnav-btn[data-tab]').forEach((btn) => {
       const key = TAB_LABEL_KEYS[btn.dataset.tab];
       const span = btn.querySelector('span');
       if (key && span) span.textContent = t(key);
     });
+    const topTitle = document.getElementById('bold-topbar-title');
+    if (topTitle) topTitle.textContent = t('appTitle');
   },
 
   updateExportReminder() {
@@ -105,7 +135,7 @@ const app = {
     }
 
     this.state.activeTab = tab;
-    document.querySelectorAll('.bottom-nav-btn').forEach((btn) => {
+    document.querySelectorAll('.bottom-nav-btn, .bold-dnav-btn').forEach((btn) => {
       const active = btn.dataset.tab === tab;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-current', active ? 'page' : 'false');
@@ -197,11 +227,22 @@ async function bootstrap() {
 
     bindGlobalBackupHooks();
 
+    app.setTheme(app.getTheme(), false);
+
     document.getElementById('bottom-nav').addEventListener('click', (e) => {
       const btn = e.target.closest('.bottom-nav-btn[data-tab]');
       if (!btn) return;
       app.navigate(btn.dataset.tab);
     });
+
+    const desktopNav = document.querySelector('.bold-desktop-nav');
+    if (desktopNav) {
+      desktopNav.addEventListener('click', (e) => {
+        const btn = e.target.closest('.bold-dnav-btn[data-tab]');
+        if (!btn) return;
+        app.navigate(btn.dataset.tab);
+      });
+    }
 
     let todayParams = {};
     try {

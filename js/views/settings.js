@@ -120,12 +120,30 @@ export function createSettingsView(app) {
       ? t('lastExportText', formatDateTimeLocal(backupMeta.lastExportedAt), backupMeta.lastExportedVersion || 0)
       : escapeHtml(t('neverExportedText'));
 
+    const activeTheme = app.getTheme ? app.getTheme() : 'bold-v3';
+
     containerEl.innerHTML = `
       <section class="view-settings">
         <header class="page-header">
           <h1 class="page-title">${escapeHtml(t('settingsTitle'))}</h1>
           <p class="page-subtitle">${escapeHtml(t('settingsSubtitle'))}</p>
         </header>
+
+        <!-- Theme Switcher (Bold v3 / Original, instant switch, stored in dedicated localStorage key) -->
+        <div class="card settings-card" id="theme-settings-card">
+          <h2 class="section-title">${escapeHtml(t('themeSection'))}</h2>
+          <p class="setting-desc block-desc">${escapeHtml(t('themeDesc'))}</p>
+          <div class="theme-toggle-grid" role="radiogroup" aria-label="Theme">
+            <button type="button" class="btn theme-choice-btn ${activeTheme === 'bold-v3' ? 'btn-primary' : 'btn-secondary'}" data-theme-choice="bold-v3" aria-checked="${activeTheme === 'bold-v3'}">
+              <span class="tc-title">Bold v3</span>
+              <span class="tc-sub">${escapeHtml(t('themeBoldV3Desc'))}</span>
+            </button>
+            <button type="button" class="btn theme-choice-btn ${activeTheme === 'original' ? 'btn-primary' : 'btn-secondary'}" data-theme-choice="original" aria-checked="${activeTheme === 'original'}">
+              <span class="tc-title">${escapeHtml(t('themeOriginal'))}</span>
+              <span class="tc-sub">${escapeHtml(t('themeOriginalDesc'))}</span>
+            </button>
+          </div>
+        </div>
 
         <!-- Language Switcher -->
         <div class="card settings-card">
@@ -281,6 +299,18 @@ export function createSettingsView(app) {
     });
 
     container.addEventListener('click', async (e) => {
+      const themeBtn = e.target.closest('[data-theme-choice]');
+      if (themeBtn) {
+        const nextTheme = themeBtn.dataset.themeChoice;
+        if (nextTheme !== app.getTheme()) {
+          app.setTheme(nextTheme, true);
+          render();
+          const label = nextTheme === 'bold-v3' ? 'Bold v3' : t('themeOriginal');
+          showToast(t('themeChangedToast', label), 'success');
+        }
+        return;
+      }
+
       const langBtn = e.target.closest('[data-lang-choice]');
       if (langBtn) {
         const nextLang = langBtn.dataset.langChoice;

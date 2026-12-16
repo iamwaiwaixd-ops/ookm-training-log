@@ -19,10 +19,39 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
 
+  <script>
+    (function(){
+      try {
+        var t = localStorage.getItem('ookm_training_log_theme');
+        document.documentElement.dataset.theme = (t === 'original' || t === 'bold-v3') ? t : 'bold-v3';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'bold-v3';
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/theme-bold-v3.css" />
 </head>
 <body>
   <div id="app-shell" class="app-shell">
+    <header class="bold-v3-topbar" aria-label="OOKM Brand Header">
+      <div class="bold-topbar-inner">
+        <div class="bold-topbar-brand">
+          <img class="bold-topbar-lockup" src="./assets/theme-bold/ookm-logo-lockup.svg" alt="OOKM" width="156" height="30" />
+          <img class="bold-topbar-mark" src="./assets/theme-bold/ookm-logo-mark.svg" alt="OOKM" width="30" height="30" />
+          <div class="bold-topbar-meta">
+            <span class="bold-topbar-title" id="bold-topbar-title">OOKM Fitness · 訓練量記錄</span>
+            <span class="bold-topbar-sub">OOKM FITNESS</span>
+          </div>
+        </div>
+        <nav class="bold-desktop-nav" aria-label="主導覽">
+          <button type="button" class="bold-dnav-btn active" data-tab="today"><span>今日訓練</span></button>
+          <button type="button" class="bold-dnav-btn" data-tab="analytics"><span>分析</span></button>
+          <button type="button" class="bold-dnav-btn" data-tab="history"><span>歷史</span></button>
+          <button type="button" class="bold-dnav-btn" data-tab="settings"><span>設定</span></button>
+        </nav>
+      </div>
+    </header>
     <div id="export-reminder-root" class="export-reminder-root" aria-live="polite"></div>
     <main id="app-main" class="app-main" role="main">
       <div class="boot-loader">
