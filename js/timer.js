@@ -5,6 +5,12 @@
  * - Unlocks Web Audio (including iOS Safari silent-buffer unlock) on timer start.
  */
 
+export const TIMER_SOUND_TYPES = ['gym-bell', 'classic-beep', 'whistle', 'chime', 'alarm'];
+
+export function normalizeTimerSoundType(value) {
+  return TIMER_SOUND_TYPES.includes(value) ? value : 'gym-bell';
+}
+
 class RestTimer {
   constructor() {
     this.defaultDurationSec = 90;
@@ -14,6 +20,7 @@ class RestTimer {
     this.running = false;
     this.finished = false;
     this.soundEnabled = true;
+    this.soundType = 'gym-bell';
     this.vibrateEnabled = true;
     this._interval = null;
     this._listeners = new Set();
@@ -26,7 +33,7 @@ class RestTimer {
     });
   }
 
-  configure({ defaultRestSeconds, restTimerSound, restTimerVibrate }) {
+  configure({ defaultRestSeconds, restTimerSound, restTimerSoundType, restTimerVibrate }) {
     if (Number.isFinite(defaultRestSeconds) && defaultRestSeconds >= 10) {
       this.defaultDurationSec = Math.round(defaultRestSeconds);
       if (!this.running) {
@@ -34,6 +41,7 @@ class RestTimer {
       }
     }
     if (typeof restTimerSound === 'boolean') this.soundEnabled = restTimerSound;
+    if (restTimerSoundType) this.soundType = normalizeTimerSoundType(restTimerSoundType);
     if (typeof restTimerVibrate === 'boolean') this.vibrateEnabled = restTimerVibrate;
     this._emit();
   }
@@ -159,7 +167,12 @@ class RestTimer {
     }
   }
 
-  _playBeep() {
+  previewSound(soundType = this.soundType) {
+    this.unlockAudio();
+    this._playBeep(normalizeTimerSoundType(soundType));
+  }
+
+  _playBeep(soundType = this.soundType) {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -167,8 +180,7 @@ class RestTimer {
       const ctx = this._audioCtx;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
 
-      // Louder three-note alert through a compressor, so it stays clear
-      // in a noisy gym without harsh clipping at near-full volume.
+      // Compressor keeps every alert loud and clear without harsh clipping.
       const compressor = ctx.createDynamicsCompressor();
       compressor.threshold.value = -12;
       compressor.knee.value = 12;
@@ -180,31 +192,56 @@ class RestTimer {
       compressor.connect(master);
       master.connect(ctx.destination);
 
-      const notes = [1046.5, 1318.51, 1567.98];
-      notes.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const harmonic = ctx.createOscillator();
+      const tone = ({ freq, endFreq, at = 0, duration = 0.22, type = 'triangle', volume = 0.9, harmonic = 0.28 }) => {
+        const start = ctx.currentTime + at;
         const gain = ctx.createGain();
-        const harmonicGain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.value = freq;
-        harmonic.type = 'sine';
-        harmonic.frequency.value = freq * 2;
-        harmonicGain.gain.value = 0.28;
-        const start = ctx.currentTime + i * 0.24;
         gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(0.9, start + 0.015);
-        gain.gain.setValueAtTime(0.9, start + 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.23);
-        osc.connect(gain);
-        harmonic.connect(harmonicGain);
-        harmonicGain.connect(gain);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+        gain.gain.setValueAtTime(volume, start + Math.max(0.02, duration - 0.09));
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
         gain.connect(compressor);
+
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, start + duration);
+        osc.connect(gain);
         osc.start(start);
-        harmonic.start(start);
-        osc.stop(start + 0.24);
-        harmonic.stop(start + 0.24);
-      });
+        osc.stop(start + duration + 0.02);
+
+        if (harmonic > 0) {
+          const overtone = ctx.createOscillator();
+          const overtoneGain = ctx.createGain();
+          overtone.type = 'sine';
+          overtone.frequency.setValueAtTime(freq * 2, start);
+          if (endFreq) overtone.frequency.exponentialRampToValueAtTime(endFreq * 2, start + duration);
+          overtoneGain.gain.value = harmonic;
+          overtone.connect(overtoneGain);
+          overtoneGain.connect(gain);
+          overtone.start(start);
+          overtone.stop(start + duration + 0.02);
+        }
+      };
+
+      const type = normalizeTimerSoundType(soundType);
+      if (type === 'classic-beep') {
+        [0, 0.22, 0.44].forEach((at) => tone({ freq: 880, at, duration: 0.17, type: 'square', volume: 0.55, harmonic: 0 }));
+      } else if (type === 'whistle') {
+        tone({ freq: 1650, endFreq: 2350, at: 0, duration: 0.28, type: 'sine', volume: 0.8, harmonic: 0.12 });
+        tone({ freq: 1900, endFreq: 2600, at: 0.34, duration: 0.42, type: 'sine', volume: 0.85, harmonic: 0.12 });
+      } else if (type === 'chime') {
+        [1318.51, 1567.98, 1975.53, 2637.02].forEach((freq, i) => {
+          tone({ freq, at: i * 0.16, duration: 0.55, type: 'sine', volume: 0.72, harmonic: 0.35 });
+        });
+      } else if (type === 'alarm') {
+        [740, 988, 740, 988, 740, 1174.66].forEach((freq, i) => {
+          tone({ freq, at: i * 0.19, duration: 0.17, type: 'square', volume: 0.52, harmonic: 0.08 });
+        });
+      } else {
+        [1046.5, 1318.51, 1567.98].forEach((freq, i) => {
+          tone({ freq, at: i * 0.24, duration: 0.24, type: 'triangle', volume: 0.9, harmonic: 0.28 });
+        });
+      }
     } catch {
       // ignore audio playback restrictions
     }

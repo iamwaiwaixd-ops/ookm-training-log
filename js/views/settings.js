@@ -14,6 +14,7 @@ import { exerciseLibrary, getMuscleLabel, getExerciseDisplayName } from '../exer
 import { generateWorkoutsCSV } from '../analytics.js';
 import { getLang, t } from '../i18n.js';
 import { escapeHtml, showToast, showConfirmDialog } from '../ui.js';
+import { restTimer, normalizeTimerSoundType } from '../timer.js';
 
 function triggerDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -107,6 +108,14 @@ export function createSettingsView(app) {
     const wgerCount = exerciseLibrary.wgerExercises.length;
     const wgerZhCount = exerciseLibrary.meta?.zhCount || 0;
     const backupMeta = backupManager.getMeta();
+    const selectedSoundType = normalizeTimerSoundType(settings.restTimerSoundType);
+    const soundOptions = [
+      ['gym-bell', t('soundGymBell')],
+      ['classic-beep', t('soundClassicBeep')],
+      ['whistle', t('soundWhistle')],
+      ['chime', t('soundChime')],
+      ['alarm', t('soundAlarm')]
+    ];
     const lastExportHtml = backupMeta.lastExportedAt
       ? t('lastExportText', formatDateTimeLocal(backupMeta.lastExportedAt), backupMeta.lastExportedVersion || 0)
       : escapeHtml(t('neverExportedText'));
@@ -160,6 +169,24 @@ export function createSettingsView(app) {
             </div>
             <input type="checkbox" id="setting-sound" class="toggle-input" ${settings.restTimerSound ? 'checked' : ''} />
           </label>
+
+          <div class="sound-picker">
+            <div class="setting-label">${escapeHtml(t('soundTypeLabel'))}</div>
+            <div class="setting-desc">${escapeHtml(t('soundTypeDesc'))}</div>
+            <div class="sound-options" role="radiogroup" aria-label="${escapeHtml(t('soundTypeLabel'))}">
+              ${soundOptions.map(([value, label]) => `
+                <div class="sound-option ${selectedSoundType === value ? 'active' : ''}">
+                  <button type="button" class="sound-select-btn" data-sound-choice="${value}" data-sound-label="${escapeHtml(label)}" role="radio" aria-checked="${selectedSoundType === value}">
+                    <span>${escapeHtml(label)}</span>
+                    ${selectedSoundType === value ? `<span class="sound-selected-badge">${escapeHtml(t('selectedSoundBadge'))}</span>` : ''}
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm sound-preview-btn" data-sound-preview="${value}" aria-label="${escapeHtml(t('previewSoundBtn'))} ${escapeHtml(label)}">
+                    ${escapeHtml(t('previewSoundBtn'))}
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
 
           <label class="setting-toggle-row">
             <div>
@@ -271,6 +298,22 @@ export function createSettingsView(app) {
         const next = Math.max(15, Math.min(600, cur + Number(deltaBtn.dataset.restDelta)));
         await app.updateSettings({ defaultRestSeconds: next });
         render();
+        return;
+      }
+
+      const previewBtn = e.target.closest('[data-sound-preview]');
+      if (previewBtn) {
+        restTimer.previewSound(previewBtn.dataset.soundPreview);
+        return;
+      }
+
+      const soundBtn = e.target.closest('[data-sound-choice]');
+      if (soundBtn) {
+        const soundType = normalizeTimerSoundType(soundBtn.dataset.soundChoice);
+        restTimer.previewSound(soundType);
+        await app.updateSettings({ restTimerSound: true, restTimerSoundType: soundType });
+        render();
+        showToast(t('soundSelectedToast', soundBtn.dataset.soundLabel), 'success');
         return;
       }
 

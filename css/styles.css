@@ -1266,6 +1266,55 @@ a {
   accent-color: var(--accent);
 }
 
+.sound-picker {
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--border);
+}
+.sound-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sound-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: stretch;
+}
+.sound-select-btn {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.sound-option.active .sound-select-btn {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-light);
+}
+.sound-selected-badge {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #111;
+  font-size: 11px;
+  font-weight: 800;
+}
+.sound-preview-btn {
+  min-width: 82px;
+}
+
 .data-stats-pill {
   background: var(--surface-2);
   border-radius: var(--radius-sm);
