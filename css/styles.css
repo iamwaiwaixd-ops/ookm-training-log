@@ -2052,3 +2052,7 @@ a {
   color: var(--text-muted);
 }
 
+
+.timer-sound-picker{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--accent,#f97316);white-space:nowrap}
+.timer-sound-picker select{max-width:128px;padding:7px 8px;border-radius:999px;background:#1c1c22;color:#fff;border:1px solid rgba(249,115,22,.65);font:inherit}
+.timer-row{flex-wrap:wrap}

@@ -28,7 +28,7 @@ import {
   getExerciseAliases
 } from '../exercises.js';
 import { calcWorkoutSummary, resolveEntryExercise } from '../analytics.js';
-import { restTimer, formatSeconds } from '../timer.js';
+import { restTimer, formatSeconds, normalizeTimerSoundType } from '../timer.js';
 import { getLang, t } from '../i18n.js';
 import { getMuscleSimUrl } from '../muscle-sim-map.js';
 import {
@@ -138,7 +138,8 @@ export function createTodayView(app) {
 
     const mode = state.running ? 'running' : (state.finished ? 'finished' : 'idle');
     const pct = Math.round(state.progress * 100);
-    const sig = `${mode}:${getLang()}:${mode === 'idle' ? state.defaultDurationSec : ''}`;
+    const selectedSound = normalizeTimerSoundType(app.state.settings?.restTimerSoundType);
+    const sig = `${mode}:${getLang()}:${mode === 'idle' ? `${state.defaultDurationSec}:${selectedSound}` : ''}`;
 
     if (mode === 'running' && renderedTimerSignature === sig) {
       const clockEl = bar.querySelector('.timer-clock');
@@ -193,6 +194,11 @@ export function createTodayView(app) {
               <button type="button" class="timer-preset-btn ${state.defaultDurationSec === sec ? 'active' : ''}" data-timer-preset="${sec}">${sec}s</button>
             `).join('')}
           </div>
+          <label class="timer-sound-picker">🔔 ${escapeHtml(t('soundTypeLabel'))}
+            <select id="timer-sound-select" aria-label="${escapeHtml(t('soundTypeLabel'))}">
+              ${[['gym-bell','soundGymBell'],['classic-beep','soundClassicBeep'],['whistle','soundWhistle'],['chime','soundChime'],['alarm','soundAlarm']].map(([v,k])=>`<option value="${v}" ${selectedSound===v?'selected':''}>${escapeHtml(t(k))}</option>`).join('')}
+            </select>
+          </label>
         </div>
       `;
     }
@@ -1165,6 +1171,13 @@ export function createTodayView(app) {
     });
 
     // Rest timer controls: presets apply to THIS rest only; never overwrite Settings default!
+    container.querySelector('#rest-timer-bar').addEventListener('change', async (e) => {
+      if (e.target.id !== 'timer-sound-select') return;
+      const soundType = normalizeTimerSoundType(e.target.value);
+      restTimer.previewSound(soundType);
+      await app.updateSettings({ restTimerSound: true, restTimerSoundType: soundType });
+      showToast(t('soundSelectedToast', e.target.selectedOptions[0]?.textContent || soundType), 'success');
+    });
     container.querySelector('#rest-timer-bar').addEventListener('click', (e) => {
       const presetBtn = e.target.closest('[data-timer-preset]');
       if (presetBtn) {

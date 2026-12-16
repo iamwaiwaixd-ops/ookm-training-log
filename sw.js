@@ -4,7 +4,7 @@
  * runs 100% offline with zero external network dependencies.
  */
 
-const CACHE_NAME = 'ookm-volume-tracker-v15';
+const CACHE_NAME = 'ookm-volume-tracker-v16';
 
 const PRECACHE_ASSETS = [
   './',
@@ -59,10 +59,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first for offline reliability; refresh cache in background when online
+  const isCode = request.mode === 'navigate' || /\.(?:html|js|css|webmanifest)$/.test(url.pathname);
   event.respondWith(
     caches.match(request).then((cached) => {
-      const fetchPromise = fetch(request)
+      const fetchPromise = fetch(request, isCode ? { cache: 'no-store' } : undefined)
         .then((response) => {
           if (response && response.status === 200 && response.type === 'basic') {
             const clone = response.clone();
@@ -72,6 +72,7 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => null);
 
+      if (isCode) return fetchPromise.then((res) => res || cached || caches.match('./index.html'));
       if (cached) return cached;
       return fetchPromise.then((res) => res || caches.match('./index.html'));
     })
