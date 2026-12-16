@@ -1707,6 +1707,14 @@ a {
   margin-top: 2px;
   word-break: break-word;
 }
+.picker-item-note,
+.exercise-setup-note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-muted, #94a3b8);
+  margin-top: 4px;
+  word-break: break-word;
+}
 .exercise-card-just-added {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);

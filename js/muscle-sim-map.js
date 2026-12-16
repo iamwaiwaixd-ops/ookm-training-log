@@ -19,6 +19,8 @@ export const MUSCLE_SIM_MAPPING = [
   { muscle_sim_id: 'seated_row',          wger_id: 'wger-1928', nameZh: '坐姿纜繩划船',     nameEn: 'Seated Cable Row' },
   { muscle_sim_id: 'face_pull_ub',        wger_id: 'wger-222',  nameZh: '面拉',             nameEn: 'Face Pull' },
   // 4. Front Delt
+  { muscle_sim_id: 'cable_overhead_front_raise', wger_id: 'ookm-single-arm-behind-low-cable-front-raise', nameZh: '單臂背對滑輪纜繩前平舉', nameEn: 'Single-Arm Behind-Back Cable Front Raise' },
+  { muscle_sim_id: 'cable_overhead_front_raise', wger_id: 'ookm-two-arm-behind-low-cable-front-raise',    nameZh: '雙手背向低滑輪纜繩前平舉', nameEn: 'Two-Arm Behind-Back Low Cable Front Raise' },
   { muscle_sim_id: 'incline_bench_press_fd', wger_id: 'wger-537', nameZh: '上斜啞鈴推舉',   nameEn: 'Incline DB Press' },
   { muscle_sim_id: 'overhead_press',      wger_id: 'wger-687',  nameZh: '過頭肩推',         nameEn: 'Overhead Press' },
   { muscle_sim_id: 'front_raise',         wger_id: 'wger-256',  nameZh: '啞鈴前平舉',       nameEn: 'Dumbbell Front Raise' },

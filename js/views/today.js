@@ -290,6 +290,7 @@ export function createTodayView(app) {
               <span class="equip-tag">${escapeHtml(equip)}</span>
               ${simUrl ? `<a class="muscle-sim-link" href="${escapeHtml(simUrl)}" target="_blank" rel="noopener">${escapeHtml(t('openMuscleSim'))}</a>` : ''}
             </div>
+            ${ex?.setupNote ? `<div class="exercise-setup-note">${escapeHtml(getLang() === 'en' ? (ex.setupNote.en || ex.setupNote.zh) : (ex.setupNote.zh || ex.setupNote.en))}</div>` : ''}
             ${lastBest ? `<div class="last-session-hint">${escapeHtml(t('lastRef', lastBest.weight, lastBest.reps, lastBest.rir))}</div>` : ''}
           </div>
           <button type="button" class="btn-icon-ghost" data-action="remove-entry" data-entry-idx="${entryIdx}" aria-label="${escapeHtml(t('removeExerciseAria'))}" title="${escapeHtml(t('removeExerciseAria'))}">✕</button>
@@ -509,6 +510,7 @@ export function createTodayView(app) {
             </div>
             ${subName ? `<div class="picker-item-en">${escapeHtml(subName)}</div>` : ''}
             ${aliases.length ? `<div class="picker-item-alias">${escapeHtml(t('aliasPrefix'))}${escapeHtml(aliases.join(' / '))}</div>` : ''}
+            ${ex.setupNote ? `<div class="picker-item-note">${escapeHtml(getLang() === 'en' ? (ex.setupNote.en || ex.setupNote.zh) : (ex.setupNote.zh || ex.setupNote.en))}</div>` : ''}
             <div class="picker-item-tags">
               ${tensionTag}
               ${profileTag}
