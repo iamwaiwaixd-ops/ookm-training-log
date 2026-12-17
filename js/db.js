@@ -411,6 +411,41 @@ class StorageRepository {
       customExercisesRestored: customList.length
     };
   }
+  _recordTime(r){ const t=Date.parse(r?.updatedAt||r?.sync?.syncedAt||r?.createdAt||''); return Number.isFinite(t)?t:0; }
+  _mergeWorkout(existing,incoming,userId){
+    const newer=this._recordTime(incoming)>=this._recordTime(existing)?incoming:existing;
+    const entries=new Map();
+    for(const e of [...(existing.entries||[]),...(incoming.entries||[])]){
+      if(!e?.id){ entries.set(generateId('ent'),e); continue; }
+      const prev=entries.get(e.id);
+      if(!prev){ entries.set(e.id,JSON.parse(JSON.stringify(e))); continue; }
+      const sets=new Map((prev.sets||[]).map(x=>[x.id||generateId('set'),x]));
+      for(const set of e.sets||[]) sets.set(set.id||generateId('set'),set);
+      entries.set(e.id,{...prev,...e,sets:[...sets.values()]});
+    }
+    return {...existing,...newer,id:existing.id,userId,entries:[...entries.values()],updatedAt:new Date(Math.max(this._recordTime(existing),this._recordTime(incoming))||Date.now()).toISOString()};
+  }
+  async mergeImportData(payload,userId=getActiveUserId(),dryRun=false){
+    await this.init();
+    if(!payload||!Array.isArray(payload.workouts)) throw new Error('備份檔案缺少 workouts 資料');
+    const existing=await this.getWorkouts(userId); const byId=new Map(existing.map(w=>[w.id,w]));
+    let added=0,updated=0,unchanged=0;
+    for(const w of payload.workouts){
+      if(!w||!w.date||!Array.isArray(w.entries)) continue;
+      const id=w.id||generateId('wk'); const cur=byId.get(id);
+      if(!cur){ added++; if(!dryRun) await this._put('workouts',{...w,id,userId}); byId.set(id,{...w,id,userId}); }
+      else if(JSON.stringify(cur)===JSON.stringify({...w,id,userId})) unchanged++;
+      else { updated++; const merged=this._mergeWorkout(cur,{...w,id},userId); if(!dryRun) await this._put('workouts',merged); byId.set(id,merged); }
+    }
+    const existingCustom=await this.getCustomExercises(userId); const customById=new Map(existingCustom.map(c=>[c.id,c])); let customAdded=0,customUpdated=0;
+    for(const ex of Array.isArray(payload.customExercises)?payload.customExercises:[]){
+      if(!ex||(!ex.nameEn&&!ex.nameZh)) continue; const id=ex.id||generateId('custom');
+      if(!customById.has(id)) customAdded++; else if(JSON.stringify(customById.get(id))!==JSON.stringify({...ex,id,userId,source:'custom'})) customUpdated++;
+      if(!dryRun) await this._put('customExercises',{...ex,id,userId,source:'custom'});
+    }
+    return {added,updated,unchanged,customAdded,customUpdated,workoutsRestored:added+updated};
+  }
+
 }
 
 export const db = new StorageRepository();

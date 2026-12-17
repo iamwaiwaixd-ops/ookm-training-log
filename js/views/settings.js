@@ -414,7 +414,7 @@ export function createSettingsView(app) {
           message: t('restoreConfirmMsg', dt, wCount, cCount, ver),
           confirmText: t('restoreConfirmBtn'),
           cancelText: t('cancel'),
-          danger: true
+          danger: false
         });
         if (!confirmed) return;
 
@@ -465,7 +465,7 @@ export function createSettingsView(app) {
           message: t('delCustomMsg', name),
           confirmText: t('delete'),
           cancelText: t('cancel'),
-          danger: true
+          danger: false
         });
         if (!ok) return;
         await db.deleteCustomExercise(id);
@@ -510,18 +510,19 @@ export function createSettingsView(app) {
           const wkCount = parsed.workouts.length;
           const ceCount = Array.isArray(parsed.customExercises) ? parsed.customExercises.length : 0;
 
+          const preview = await db.mergeImportData(parsed, undefined, true);
           const confirmed = await showConfirmDialog({
             title: t('importConfirmTitle'),
-            message: t('importConfirmMsg', wkCount, ceCount),
+            message: `合併匯入：新增 ${preview.added}、更新 ${preview.updated}、不變 ${preview.unchanged}；自訂動作新增 ${preview.customAdded}、更新 ${preview.customUpdated}。現有記錄唔會被覆蓋刪除。`,
             confirmText: t('importConfirmBtn'),
             cancelText: t('cancel'),
-            danger: true
+            danger: false
           });
           if (!confirmed) return;
 
           // Save safety pre-restore snapshot before overwriting
           await backupManager.createSnapshot({ reason: 'pre-restore', force: true, skipEmpty: false });
-          const res = await db.importAllData(parsed);
+          const res = await db.mergeImportData(parsed);
           await backupManager.syncAfterExternalImport();
           await app.reloadAllState();
           snapshots = await backupManager.listSnapshots();
