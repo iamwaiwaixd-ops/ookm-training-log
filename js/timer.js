@@ -172,13 +172,13 @@ class RestTimer {
     this._playBeep(normalizeTimerSoundType(soundType));
   }
 
-  _playBeep(soundType = this.soundType) {
+  async _playBeep(soundType = this.soundType) {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       if (!this._audioCtx) this._audioCtx = new Ctx();
       const ctx = this._audioCtx;
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (ctx.state !== 'running') await ctx.resume().catch(() => {});
 
       // Compressor keeps every alert loud and clear without harsh clipping.
       const compressor = ctx.createDynamicsCompressor();
