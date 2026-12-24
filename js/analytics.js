@@ -8,7 +8,7 @@
  * - Monthly calendar mapping
  */
 
-import { MUSCLE_GROUPS, exerciseLibrary, getExerciseDisplayName, getMuscleLabel } from './exercises.js';
+import { MUSCLE_GROUPS, exerciseLibrary, getExerciseDisplayName, getMuscleLabel, getMuscleGroupWeights } from './exercises.js';
 import { t } from './i18n.js';
 
 export const RECOMMENDED_MIN_SETS = 12;
@@ -136,7 +136,7 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
   for (const w of inWeek) {
     for (const entry of w.entries || []) {
       const ex = resolveEntryExercise(entry);
-      const primaryMuscles = Array.from(new Set(ex?.primaryMuscles || []));
+      const groupWeights = getMuscleGroupWeights(ex);
 
       const sets = entry.sets || [];
       for (let i = 0; i < sets.length; i++) {
@@ -153,10 +153,10 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
         const effective = isEffectiveSet(s, sets[i - 1]);
         if (effective) totalEffectiveSets++;
 
-        for (const m of primaryMuscles) {
+        for (const [m, weight] of Object.entries(groupWeights)) {
           if (muscleCompletedSets[m] !== undefined) {
-            if (!dropExt) muscleCompletedSets[m] += 1;
-            if (effective) muscleEffectiveSets[m] += 1;
+            if (!dropExt) muscleCompletedSets[m] += weight;
+            if (effective) muscleEffectiveSets[m] += weight;
           }
         }
       }
@@ -180,8 +180,8 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
     return {
       key: m.key,
       label: getMuscleLabel(m.key),
-      effectiveSets: sets,
-      completedSets: muscleCompletedSets[m.key],
+      effectiveSets: Math.round(sets * 10) / 10,
+      completedSets: Math.round(muscleCompletedSets[m.key] * 10) / 10,
       status,
       statusLabel
     };

@@ -13,14 +13,12 @@
 import { db, generateId, getTodayDateStr } from '../db.js';
 import {
   MUSCLE_GROUPS,
-  TENSION_TYPES,
-  RESISTANCE_PROFILES,
+  HARDEST_AT_TYPES,
+  getHardestAtLabel,
   DELT_HEADS,
   CHEST_REGIONS,
   exerciseLibrary,
   getMuscleLabel,
-  getTensionLabel,
-  getResistanceProfileLabel,
   getDeltHeadLabel,
   getChestRegionLabel,
   getExerciseDisplayName,
@@ -425,8 +423,19 @@ export function createTodayView(app) {
     let selectedMuscle = 'all';
     let selectedDeltHead = 'all';
     let selectedChestRegion = 'all';
-    let selectedTension = 'all';
-    let selectedProfile = 'all';
+    let selectedHardestAt = 'all';
+    // Common exercises first: last-30-day use count + recency weight, per user.
+    const usageScores = {};
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);
+    for (const w of app.state.workouts || []) {
+      const d = new Date(`${w.date}T00:00:00`);
+      if (Number.isNaN(d.getTime()) || d < cutoff) continue;
+      const ageDays = Math.max(0, (Date.now() - d.getTime()) / 86400000);
+      const recency = Math.max(0, 30 - ageDays);
+      for (const entry of w.entries || []) {
+        usageScores[entry.exerciseId] = (usageScores[entry.exerciseId] || 0) + 100 + recency;
+      }
+    }
 
     backdrop.innerHTML = `
       <div class="bottom-sheet picker-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('pickExerciseTitle'))}">
@@ -477,21 +486,11 @@ export function createTodayView(app) {
         </div>
 
         <div class="picker-filter-row">
-          <span class="picker-filter-label">${escapeHtml(t('tensionFilterLabel'))}</span>
-          <div class="tension-chips-wrap" id="picker-tension-chips" aria-label="${escapeHtml(t('tensionFilterLabel'))}">
-            <button type="button" class="chip chip-sm chip-tension active" data-tension="all">${escapeHtml(t('tensionAll'))}</button>
-            ${TENSION_TYPES.map((tt) => `
-              <button type="button" class="chip chip-sm chip-tension chip-tension-${tt.key}" data-tension="${tt.key}">${escapeHtml(getTensionLabel(tt.key))}</button>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="picker-filter-row">
-          <span class="picker-filter-label">${escapeHtml(t('profileFilterLabel'))}</span>
-          <div class="profile-chips-wrap" id="picker-profile-chips" aria-label="${escapeHtml(t('profileFilterLabel'))}">
-            <button type="button" class="chip chip-sm chip-profile active" data-profile="all">${escapeHtml(t('profileAll'))}</button>
-            ${RESISTANCE_PROFILES.map((rp) => `
-              <button type="button" class="chip chip-sm chip-profile chip-profile-${rp.key}" data-profile="${rp.key}">${escapeHtml(getResistanceProfileLabel(rp.key))}</button>
+          <span class="picker-filter-label">${escapeHtml(getLang() === 'en' ? 'Hardest at' : '最吃力位置')}</span>
+          <div class="tension-chips-wrap" id="picker-hardest-chips">
+            <button type="button" class="chip chip-sm active" data-hardest="all">${escapeHtml(t('tensionAll'))}</button>
+            ${HARDEST_AT_TYPES.map((h) => `
+              <button type="button" class="chip chip-sm" data-hardest="${h.key}">${escapeHtml(getLang() === 'en' ? h.en : h.zh)}</button>
             `).join('')}
           </div>
         </div>
@@ -513,8 +512,7 @@ export function createTodayView(app) {
     const deltWrap = backdrop.querySelector('#picker-delt-chips');
     const chestRow = backdrop.querySelector('#picker-chest-row');
     const chestWrap = backdrop.querySelector('#picker-chest-chips');
-    const tensionWrap = backdrop.querySelector('#picker-tension-chips');
-    const profileWrap = backdrop.querySelector('#picker-profile-chips');
+    const hardestWrap = backdrop.querySelector('#picker-hardest-chips');
     const submitState = { isSubmitting: false };
 
     const setPickerSubmitting = (locked, activeItem = null) => {
@@ -557,10 +555,8 @@ export function createTodayView(app) {
       const secondaryTags = secondaryUnique
         .map((k) => `<span class="muscle-tag secondary">${escapeHtml(getMuscleLabel(k))}</span>`)
         .join('');
-      const tensionCls = ex.lengthened_tension ? `tension-${ex.lengthened_tension}` : 'tension-unclassified';
-      const tensionTag = `<span class="tension-badge ${tensionCls}">${escapeHtml(getTensionLabel(ex.lengthened_tension))}</span>`;
-      const profileKey = ex.resistance_profile || 'unclassified';
-      const profileTag = `<span class="profile-badge profile-${profileKey}">${escapeHtml(getResistanceProfileLabel(profileKey))}</span>`;
+      const hardestLabel = getHardestAtLabel(ex);
+      const hardestTag = hardestLabel ? `<span class="tension-badge tension-${ex.hardest_at}">${escapeHtml(getLang() === 'en' ? 'Hardest: ' : '最吃力：')}${escapeHtml(hardestLabel)}</span>` : '';
       const deltLabel = getDeltHeadLabel(ex.delt_head);
       const deltTag = deltLabel ? `<span class="delt-badge delt-${ex.delt_head}">${escapeHtml(deltLabel)}</span>` : '';
       const chestLabel = getChestRegionLabel(ex.chest_region);
@@ -580,8 +576,7 @@ export function createTodayView(app) {
             ${aliases.length ? `<div class="picker-item-alias">${escapeHtml(t('aliasPrefix'))}${escapeHtml(aliases.join(' / '))}</div>` : ''}
             ${ex.setupNote ? `<div class="picker-item-note">${escapeHtml(getLang() === 'en' ? (ex.setupNote.en || ex.setupNote.zh) : (ex.setupNote.zh || ex.setupNote.en))}</div>` : ''}
             <div class="picker-item-tags">
-              ${tensionTag}
-              ${profileTag}
+              ${hardestTag}
               ${deltTag}
               ${chestTag}
               ${primaryTags}
@@ -596,15 +591,15 @@ export function createTodayView(app) {
     };
 
     const renderList = () => {
-      const groupByTension = selectedMuscle !== 'all' && selectedTension === 'all' && selectedProfile === 'all' && !searchQuery.trim();
+      const groupByTension = selectedMuscle !== 'all' && selectedHardestAt === 'all' && !searchQuery.trim();
       const limit = groupByTension ? 260 : 150;
       let items = exerciseLibrary.search({
         query: searchQuery,
         muscle: selectedMuscle,
         deltHead: selectedMuscle === 'shoulders' ? selectedDeltHead : 'all',
         chestRegion: selectedMuscle === 'chest' ? selectedChestRegion : 'all',
-        tension: selectedTension,
-        profile: selectedProfile,
+        hardestAt: selectedHardestAt,
+        usageScores,
         limit
       });
       if (focusExerciseId) {
@@ -615,13 +610,12 @@ export function createTodayView(app) {
           items = [target, ...items.filter((it) => it.id !== focusExerciseId)];
         }
       }
-      countEl.textContent = searchQuery || selectedMuscle !== 'all' || selectedTension !== 'all' || selectedProfile !== 'all'
+      countEl.textContent = searchQuery || selectedMuscle !== 'all' || selectedHardestAt !== 'all'
         ? t('foundCount', items.length, items.length === limit)
         : t('totalCount', exerciseLibrary.getAll().length);
 
       if (items.length === 0) {
-        const emptyHint = searchQuery
-          || (selectedProfile !== 'all' ? getResistanceProfileLabel(selectedProfile) : getTensionLabel(selectedTension));
+        const emptyHint = searchQuery || selectedHardestAt;
         resultsEl.innerHTML = `
           <div class="picker-empty">
             <p>${escapeHtml(t('noSearchMatch', emptyHint))}</p>
@@ -632,17 +626,12 @@ export function createTodayView(app) {
       }
 
       if (groupByTension) {
-        const buckets = { lengthened: [], mid: [], shortened: [], unclassified: [] };
+        const buckets = { stretched: [], middle: [], shortened: [], even: [], setup: [], machine: [], varies: [], none: [] };
         for (const ex of items) {
-          const key = ex.lengthened_tension && buckets[ex.lengthened_tension] ? ex.lengthened_tension : 'unclassified';
+          const key = ex.hardest_at && buckets[ex.hardest_at] ? ex.hardest_at : 'none';
           buckets[key].push(ex);
         }
-        const order = [
-          { key: 'lengthened', label: getTensionLabel('lengthened') },
-          { key: 'mid', label: getTensionLabel('mid') },
-          { key: 'shortened', label: getTensionLabel('shortened') },
-          { key: 'unclassified', label: getTensionLabel(null) }
-        ];
+        const order = HARDEST_AT_TYPES.map((h) => ({ key: h.key, label: getLang() === 'en' ? h.en : h.zh }));
         resultsEl.innerHTML = order
           .filter((g) => buckets[g.key].length > 0)
           .map((g) => `
@@ -733,21 +722,12 @@ export function createTodayView(app) {
       renderList();
     });
 
-    tensionWrap.addEventListener('click', (e) => {
+    hardestWrap.addEventListener('click', (e) => {
       if (submitState.isSubmitting) return;
-      const chip = e.target.closest('.chip[data-tension]');
+      const chip = e.target.closest('.chip[data-hardest]');
       if (!chip) return;
-      selectedTension = chip.dataset.tension;
-      tensionWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
-      renderList();
-    });
-
-    profileWrap.addEventListener('click', (e) => {
-      if (submitState.isSubmitting) return;
-      const chip = e.target.closest('.chip[data-profile]');
-      if (!chip) return;
-      selectedProfile = chip.dataset.profile;
-      profileWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
+      selectedHardestAt = chip.dataset.hardest;
+      hardestWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
       renderList();
     });
 

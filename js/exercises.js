@@ -18,8 +18,53 @@ export const MUSCLE_GROUPS = [
   { key: 'hamstrings', label: '膕繩肌', en: 'Hamstrings' },
   { key: 'glutes',     label: '臀',    en: 'Glutes' },
   { key: 'calves',     label: '小腿',  en: 'Calves' },
-  { key: 'core',       label: '核心',  en: 'Core' }
+  { key: 'core',       label: '核心',  en: 'Core' },
+  { key: 'adductors',  label: '內收肌', en: 'Adductors' },
+  { key: 'forearms',   label: '前臂',  en: 'Forearms' },
+  { key: 'neck',       label: '頸',    en: 'Neck' }
 ];
+
+export const HARDEST_AT_TYPES = [
+  { key: 'stretched', zh: '拉長位', en: 'Stretched' },
+  { key: 'middle', zh: '中段', en: 'Middle' },
+  { key: 'shortened', zh: '收縮位', en: 'Shortened' },
+  { key: 'even', zh: '全程平均', en: 'Even' },
+  { key: 'setup', zh: '視乎擺位', en: 'Setup-dependent' },
+  { key: 'machine', zh: '視乎器械', en: 'Machine-dependent' },
+  { key: 'varies', zh: '不固定', en: 'Varies' }
+];
+export const HARDEST_AT_MAP = Object.fromEntries(HARDEST_AT_TYPES.map((i) => [i.key, i]));
+export function getHardestAtLabel(ex, lang = getLang()) {
+  if (!ex || !ex.hardest_at || ex.hardest_at === 'none') return '';
+  const item = HARDEST_AT_MAP[ex.hardest_at];
+  if (!item) return '';
+  const base = lang === 'en' ? item.en : item.zh;
+  if (ex.hardest_at === 'setup' && ex.hardest_at_default && HARDEST_AT_MAP[ex.hardest_at_default]) {
+    const d = HARDEST_AT_MAP[ex.hardest_at_default];
+    return `${lang === 'en' ? d.en : d.zh} · ${base}`;
+  }
+  return base;
+}
+// Weighted set credit per legacy muscle group: detailed weights (1.0/0.5),
+// collapsed by max so lats+upper_back never double-counts 'back'.
+// hardest_at 'none' (stretch/cardio/isometric) earns no set credit.
+// Fallback for custom/snapshot exercises: primary muscles count 1.
+const LEGACY_GROUP = { lats:'back', upper_back:'back', lower_back:'back', front_delt:'shoulders', side_delt:'shoulders', rear_delt:'shoulders', chest_upper:'chest', chest_mid_lower:'chest' };
+export function getMuscleGroupWeights(ex) {
+  if (!ex) return {};
+  if (ex.hardest_at === 'none') return {};
+  const out = {};
+  const weights = ex.muscle_weights && Object.keys(ex.muscle_weights).length ? ex.muscle_weights : null;
+  if (weights) {
+    for (const [k, w] of Object.entries(weights)) {
+      const g = LEGACY_GROUP[k] || k;
+      out[g] = Math.max(out[g] || 0, Number(w) || 0);
+    }
+    return out;
+  }
+  for (const m of ex.primaryMuscles || []) out[m] = 1;
+  return out;
+}
 
 export const MUSCLE_MAP = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m.key, m]));
 
@@ -256,7 +301,7 @@ class ExerciseLibrary {
     return dedupeArray(labels).join(' / ');
   }
 
-  search({ query = '', muscle = 'all', deltHead = 'all', chestRegion = 'all', tension = 'all', profile = 'all', limit = 120 } = {}) {
+  search({ query = '', muscle = 'all', deltHead = 'all', chestRegion = 'all', tension = 'all', profile = 'all', hardestAt = 'all', usageScores = null, limit = 120 } = {}) {
     const q = query.trim().toLowerCase();
     const qCompact = normalizeSearchCompact(q);
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
@@ -288,6 +333,10 @@ class ExerciseLibrary {
       if (profile && profile !== 'all') {
         if ((ex.resistance_profile || 'unclassified') !== profile) continue;
       }
+      if (hardestAt && hardestAt !== 'all') {
+        const effective = ex.hardest_at === 'setup' ? ex.hardest_at_default : ex.hardest_at;
+        if (ex.hardest_at !== hardestAt && effective !== hardestAt) continue;
+      }
 
       if (terms.length > 0) {
         let matched = true;
@@ -303,6 +352,7 @@ class ExerciseLibrary {
       }
 
       let score = 0;
+      if (usageScores && usageScores[ex.id]) score += usageScores[ex.id];
       if (ex.source === 'custom') score += 40;
       if (lang === 'zh-Hant' && ex.nameZh) score += 20;
       if (q) {
@@ -324,7 +374,7 @@ class ExerciseLibrary {
       results.push({ ex, score });
     }
 
-    if (q || lang === 'en') {
+    if (q || lang === 'en' || usageScores) {
       results.sort((a, b) => b.score - a.score || a.ex.nameEn.localeCompare(b.ex.nameEn));
     }
 
