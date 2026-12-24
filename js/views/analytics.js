@@ -71,6 +71,7 @@ export function createAnalyticsView(app) {
             <div class="target-zone-band" style="left:${(RECOMMENDED_MIN_SETS / scaleMax) * 100}%; width:${((RECOMMENDED_MAX_SETS - RECOMMENDED_MIN_SETS) / scaleMax) * 100}%"></div>
             <div class="muscle-bar-fill vol-fill-${m.status}" style="width:${pct}%"></div>
           </div>
+          ${(m.lengthenedSets||m.shortenedSets||m.overallSets) ? `<div class="muscle-length-line">拉長 ${m.lengthenedSets} · 整體 ${m.overallSets} · 縮短 ${m.shortenedSets}${m.lengthRatio!==null ? ` · 拉長:縮短 ${m.lengthRatio}:1` : ''}</div>` : ''}
         </div>
       `;
     }).join('');

@@ -129,6 +129,7 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
 
   const muscleEffectiveSets = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m.key, 0]));
   const muscleCompletedSets = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m.key, 0]));
+  const muscleLengthSets = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m.key, { lengthened: 0, overall: 0, shortened: 0 }]));
   let totalEffectiveSets = 0;
   let totalCompletedSets = 0;
   let totalTonnage = 0;
@@ -157,6 +158,7 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
           if (muscleCompletedSets[m] !== undefined) {
             if (!dropExt) muscleCompletedSets[m] += weight;
             if (effective) muscleEffectiveSets[m] += weight;
+            if (effective && ex && muscleLengthSets[m][ex.muscle_length] !== undefined) muscleLengthSets[m][ex.muscle_length] += weight;
           }
         }
       }
@@ -183,7 +185,11 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
       effectiveSets: Math.round(sets * 10) / 10,
       completedSets: Math.round(muscleCompletedSets[m.key] * 10) / 10,
       status,
-      statusLabel
+      statusLabel,
+      lengthenedSets: Math.round(muscleLengthSets[m.key].lengthened * 10) / 10,
+      overallSets: Math.round(muscleLengthSets[m.key].overall * 10) / 10,
+      shortenedSets: Math.round(muscleLengthSets[m.key].shortened * 10) / 10,
+      lengthRatio: muscleLengthSets[m.key].shortened > 0 ? Math.round((muscleLengthSets[m.key].lengthened / muscleLengthSets[m.key].shortened) * 10) / 10 : null
     };
   });
 

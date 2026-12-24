@@ -14,6 +14,8 @@ import { db, generateId, getTodayDateStr } from '../db.js';
 import {
   MUSCLE_GROUPS,
   HARDEST_AT_TYPES,
+  MUSCLE_LENGTH_TYPES,
+  getMuscleLengthLabel,
   getHardestAtLabel,
   DELT_HEADS,
   CHEST_REGIONS,
@@ -424,6 +426,7 @@ export function createTodayView(app) {
     let selectedDeltHead = 'all';
     let selectedChestRegion = 'all';
     let selectedHardestAt = 'all';
+    let selectedMuscleLength = 'all';
     // Common exercises first: last-30-day use count + recency weight, per user.
     const usageScores = {};
     const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);
@@ -495,6 +498,15 @@ export function createTodayView(app) {
           </div>
         </div>
 
+        <div class="picker-filter-row">
+          <span class="picker-filter-label">${escapeHtml(getLang() === 'en' ? 'Muscle length' : '肌肉長度')}</span>
+          <div class="tension-chips-wrap" id="picker-length-chips">
+            <button type="button" class="chip chip-sm active" data-length="all">${escapeHtml(t('tensionAll'))}</button>
+            ${MUSCLE_LENGTH_TYPES.map((h) => `
+              <button type="button" class="chip chip-sm" data-length="${h.key}">${escapeHtml(getLang() === 'en' ? h.en : h.zh)}</button>
+            `).join('')}
+          </div>
+        </div>
         <div class="picker-count-bar" id="picker-count-bar"></div>
         <div class="picker-list" id="picker-results"></div>
         <div class="picker-footer-attr">
@@ -513,6 +525,7 @@ export function createTodayView(app) {
     const chestRow = backdrop.querySelector('#picker-chest-row');
     const chestWrap = backdrop.querySelector('#picker-chest-chips');
     const hardestWrap = backdrop.querySelector('#picker-hardest-chips');
+    const lengthWrap = backdrop.querySelector('#picker-length-chips');
     const submitState = { isSubmitting: false };
 
     const setPickerSubmitting = (locked, activeItem = null) => {
@@ -557,6 +570,8 @@ export function createTodayView(app) {
         .join('');
       const hardestLabel = getHardestAtLabel(ex);
       const hardestTag = hardestLabel ? `<span class="tension-badge tension-${ex.hardest_at}">${escapeHtml(getLang() === 'en' ? 'Hardest: ' : '最吃力：')}${escapeHtml(hardestLabel)}</span>` : '';
+      const lengthLabel = getMuscleLengthLabel(ex);
+      const lengthTag = lengthLabel ? `<span class="tension-badge length-${ex.muscle_length}">${escapeHtml(getLang() === 'en' ? 'Length: ' : '肌肉長度：')}${escapeHtml(lengthLabel)}</span>` : '';
       const deltLabel = getDeltHeadLabel(ex.delt_head);
       const deltTag = deltLabel ? `<span class="delt-badge delt-${ex.delt_head}">${escapeHtml(deltLabel)}</span>` : '';
       const chestLabel = getChestRegionLabel(ex.chest_region);
@@ -577,6 +592,7 @@ export function createTodayView(app) {
             ${ex.setupNote ? `<div class="picker-item-note">${escapeHtml(getLang() === 'en' ? (ex.setupNote.en || ex.setupNote.zh) : (ex.setupNote.zh || ex.setupNote.en))}</div>` : ''}
             <div class="picker-item-tags">
               ${hardestTag}
+              ${lengthTag}
               ${deltTag}
               ${chestTag}
               ${primaryTags}
@@ -599,6 +615,7 @@ export function createTodayView(app) {
         deltHead: selectedMuscle === 'shoulders' ? selectedDeltHead : 'all',
         chestRegion: selectedMuscle === 'chest' ? selectedChestRegion : 'all',
         hardestAt: selectedHardestAt,
+        muscleLength: selectedMuscleLength,
         usageScores,
         limit
       });
@@ -610,7 +627,7 @@ export function createTodayView(app) {
           items = [target, ...items.filter((it) => it.id !== focusExerciseId)];
         }
       }
-      countEl.textContent = searchQuery || selectedMuscle !== 'all' || selectedHardestAt !== 'all'
+      countEl.textContent = searchQuery || selectedMuscle !== 'all' || selectedHardestAt !== 'all' || selectedMuscleLength !== 'all'
         ? t('foundCount', items.length, items.length === limit)
         : t('totalCount', exerciseLibrary.getAll().length);
 
@@ -728,6 +745,13 @@ export function createTodayView(app) {
       if (!chip) return;
       selectedHardestAt = chip.dataset.hardest;
       hardestWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
+      renderList();
+    });
+    lengthWrap.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip[data-length]');
+      if (!chip) return;
+      selectedMuscleLength = chip.dataset.length;
+      lengthWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
       renderList();
     });
 

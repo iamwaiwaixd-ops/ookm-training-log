@@ -33,6 +33,16 @@ export const HARDEST_AT_TYPES = [
   { key: 'machine', zh: '視乎器械', en: 'Machine-dependent' },
   { key: 'varies', zh: '不固定', en: 'Varies' }
 ];
+export const MUSCLE_LENGTH_TYPES = [
+  { key: 'lengthened', zh: '拉長', en: 'Lengthened' },
+  { key: 'overall', zh: '整體', en: 'Overall' },
+  { key: 'shortened', zh: '縮短', en: 'Shortened' }
+];
+export const MUSCLE_LENGTH_MAP = Object.fromEntries(MUSCLE_LENGTH_TYPES.map((i) => [i.key, i]));
+export function getMuscleLengthLabel(ex, lang = getLang()) {
+  const item = ex && MUSCLE_LENGTH_MAP[ex.muscle_length];
+  return item ? (lang === 'en' ? item.en : item.zh) : '';
+}
 export const HARDEST_AT_MAP = Object.fromEntries(HARDEST_AT_TYPES.map((i) => [i.key, i]));
 export function getHardestAtLabel(ex, lang = getLang()) {
   if (!ex || !ex.hardest_at || ex.hardest_at === 'none') return '';
@@ -301,7 +311,7 @@ class ExerciseLibrary {
     return dedupeArray(labels).join(' / ');
   }
 
-  search({ query = '', muscle = 'all', deltHead = 'all', chestRegion = 'all', tension = 'all', profile = 'all', hardestAt = 'all', usageScores = null, limit = 120 } = {}) {
+  search({ query = '', muscle = 'all', deltHead = 'all', chestRegion = 'all', tension = 'all', profile = 'all', hardestAt = 'all', muscleLength = 'all', usageScores = null, limit = 120 } = {}) {
     const q = query.trim().toLowerCase();
     const qCompact = normalizeSearchCompact(q);
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
@@ -338,6 +348,9 @@ class ExerciseLibrary {
         if (ex.hardest_at !== hardestAt && effective !== hardestAt) continue;
       }
 
+      if (muscleLength && muscleLength !== 'all') {
+        if (ex.muscle_length !== muscleLength) continue;
+      }
       if (terms.length > 0) {
         let matched = true;
         for (let tIdx = 0; tIdx < terms.length; tIdx++) {
