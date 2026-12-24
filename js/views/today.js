@@ -607,8 +607,7 @@ export function createTodayView(app) {
     };
 
     const renderList = () => {
-      const groupByTension = selectedMuscle !== 'all' && selectedHardestAt === 'all' && !searchQuery.trim();
-      const limit = groupByTension ? 260 : 150;
+      const limit = 150;
       let items = exerciseLibrary.search({
         query: searchQuery,
         muscle: selectedMuscle,
@@ -642,28 +641,6 @@ export function createTodayView(app) {
         return;
       }
 
-      if (groupByTension) {
-        const buckets = { stretched: [], middle: [], shortened: [], even: [], setup: [], machine: [], varies: [], none: [] };
-        for (const ex of items) {
-          const key = ex.hardest_at && buckets[ex.hardest_at] ? ex.hardest_at : 'none';
-          buckets[key].push(ex);
-        }
-        const order = HARDEST_AT_TYPES.map((h) => ({ key: h.key, label: getLang() === 'en' ? h.en : h.zh }));
-        resultsEl.innerHTML = order
-          .filter((g) => buckets[g.key].length > 0)
-          .map((g) => `
-            <div class="picker-group-section" data-tension-group="${g.key}">
-              <div class="picker-group-head tension-head-${g.key}">
-                <span>${escapeHtml(g.label)}</span>
-                <span class="picker-group-count">${buckets[g.key].length}</span>
-              </div>
-              <div class="picker-group-items">
-                ${buckets[g.key].map(renderPickerItem).join('')}
-              </div>
-            </div>
-          `).join('');
-        return;
-      }
 
       resultsEl.innerHTML = items.map(renderPickerItem).join('');
     };
