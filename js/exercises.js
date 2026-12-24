@@ -364,7 +364,7 @@ class ExerciseLibrary {
         if (!matched) continue;
       }
 
-      let score = 0;
+      let score = (ex.popularity || 0);
       if (usageScores && usageScores[ex.id]) score += usageScores[ex.id];
       if (ex.source === 'custom') score += 40;
       if (lang === 'zh-Hant' && ex.nameZh) score += 20;
@@ -387,7 +387,7 @@ class ExerciseLibrary {
       results.push({ ex, score });
     }
 
-    if (q || lang === 'en' || usageScores) {
+    if (true) {
       results.sort((a, b) => b.score - a.score || a.ex.nameEn.localeCompare(b.ex.nameEn));
     }
 
