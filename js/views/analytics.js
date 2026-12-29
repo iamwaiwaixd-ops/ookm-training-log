@@ -463,6 +463,7 @@ export function createAnalyticsView(app) {
       const preview = container.querySelector('.muscle-preview');
       if (preview) preview.hidden = true;
     };
+    container.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-muscle-row]')) e.preventDefault(); }, { signal });
     container.addEventListener('pointerdown', (e) => {
       const row = e.target.closest('[data-muscle-row]');
       if (!row) return;
