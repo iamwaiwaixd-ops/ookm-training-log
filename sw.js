@@ -4,14 +4,13 @@
  * runs 100% offline with zero external network dependencies.
  */
 
-const CACHE_NAME = 'ookm-volume-tracker-v27';
+const CACHE_NAME = 'ookm-volume-tracker-v28';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './css/styles.css',
-  './css/theme-bold-v3.css',
   './js/app.js',
   './js/i18n.js',
   './js/db.js',
@@ -30,12 +29,7 @@ const PRECACHE_ASSETS = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
-  './assets/theme-bold/ookm-logo-lockup.svg',
-  './assets/theme-bold/ookm-logo-mark.svg',
-  './assets/theme-bold/bg-gym-desktop.webp',
-  './assets/theme-bold/bg-gym-mobile.webp',
-  './assets/theme-bold/BebasNeue-Bold.otf'
+  './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
