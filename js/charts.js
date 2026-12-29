@@ -109,10 +109,23 @@ export function renderMuscleVolumeTrendChart(series, activeWeekStart, targetMin 
     `;
   }
 
-  // Line path
-  const linePath = series
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${getX(idx).toFixed(1)} ${getY(p.effectiveSets).toFixed(1)}`)
-    .join(' ');
+  // Line path breaks across no-record weeks; recorded zero remains a point.
+  let linePath = '';
+  let inSegment = false;
+  series.forEach((p, idx) => {
+    if (p.recorded === false) { inSegment = false; return; }
+    linePath += `${inSegment ? 'L' : 'M'} ${getX(idx).toFixed(1)} ${getY(p.effectiveSets).toFixed(1)} `;
+    inSegment = true;
+  });
+  const slotW = chartW / Math.max(1, series.length);
+  let noRecordSvg = '';
+  series.forEach((pt, idx) => {
+    if (pt.recorded !== false) return;
+    const x = getX(idx);
+    noRecordSvg += `
+      <rect x="${(x - slotW / 2).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${chartH}" fill="url(#noRecordHatch)" opacity="0.55"/>
+      <text x="${x.toFixed(1)}" y="${(padT + chartH / 2).toFixed(1)}" text-anchor="middle" font-size="8" fill="#A1A1AA" transform="rotate(-90 ${x.toFixed(1)} ${(padT + chartH / 2).toFixed(1)})">${escapeHtml(t('noRecord'))}</text>`;
+  });
 
   // Dots + labels
   let dotsSvg = '';
@@ -124,6 +137,13 @@ export function renderMuscleVolumeTrendChart(series, activeWeekStart, targetMin 
     const y = getY(pt.effectiveSets);
     const isActive = pt.weekStart === activeWeekStart;
 
+    if (pt.recorded === false) {
+      if (idx % showEvery === 0 || idx === series.length - 1) {
+        xLabelsSvg += `
+          <text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="#71717A">${escapeHtml(pt.label)}</text>`;
+      }
+      return;
+    }
     let dotFill = '#52525E';
     if (pt.status === 'optimal') dotFill = '#22C55E';
     else if (pt.status === 'low') dotFill = '#EAB308';
@@ -134,7 +154,7 @@ export function renderMuscleVolumeTrendChart(series, activeWeekStart, targetMin 
         fill="${dotFill}" stroke="${isActive ? '#FFFFFF' : '#151519'}" stroke-width="${isActive ? '1.8' : '1.4'}"/>
     `;
 
-    if (pt.effectiveSets > 0 || isActive) {
+    if (pt.effectiveSets > 0 || pt.effectiveSets === 0 || isActive) {
       const textY = Math.max(padT - 5, y - 8);
       dotsSvg += `
         <text x="${x.toFixed(1)}" y="${textY.toFixed(1)}" text-anchor="middle"
@@ -154,9 +174,11 @@ export function renderMuscleVolumeTrendChart(series, activeWeekStart, targetMin 
 
   return `
     <svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="${escapeHtml(t('muscleTrendTitle'))}">
+      <defs><pattern id="noRecordHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#151519"/><line x1="0" y1="0" x2="0" y2="6" stroke="#2A2A32" stroke-width="2"/></pattern></defs>
       <rect x="${padL}" y="${yTop20.toFixed(1)}" width="${chartW}" height="${bandH.toFixed(1)}" fill="rgba(34, 197, 94, 0.14)"/>
+      ${noRecordSvg}
       ${gridSvg}
-      ${series.length > 1 ? `<path d="${linePath}" fill="none" stroke="#F97316" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      ${linePath ? `<path d="${linePath}" fill="none" stroke="#F97316" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
       ${dotsSvg}
       ${xLabelsSvg}
     </svg>

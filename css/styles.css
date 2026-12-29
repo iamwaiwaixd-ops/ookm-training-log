@@ -937,7 +937,8 @@ a {
 .seg-btn {
   border: none;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text);
+  white-space: nowrap;
   border-radius: 8px;
   padding: 5px 10px;
   min-height: 30px;
@@ -946,9 +947,19 @@ a {
   cursor: pointer;
 }
 .seg-btn.active {
-  background: var(--accent);
+  background: #F97316;
   color: #111;
+  font-weight: 800;
+  white-space: nowrap;
 }
+.progression-period {
+  display: flex;
+  width: 100%;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.progression-period .seg-btn { flex: 1 0 auto; }
+.progression-change { font-weight: 800; color: var(--text); margin: 6px 0; }
 
 .trend-muscle-chips {
   margin-bottom: 10px;
@@ -1497,7 +1508,8 @@ a {
 .chip {
   border: 1px solid var(--border-strong);
   background: var(--surface-2);
-  color: var(--text-muted);
+  color: var(--text);
+  white-space: nowrap;
   border-radius: 999px;
   padding: 6px 11px;
   font-size: 12px;
@@ -1505,9 +1517,11 @@ a {
   cursor: pointer;
 }
 .chip.active {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: #F97316;
+  border-color: #F97316;
   color: #111;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 /* Dual Tension Position + Resistance Profile Filter Rows & Badges */

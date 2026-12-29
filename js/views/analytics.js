@@ -37,6 +37,7 @@ export function createAnalyticsView(app) {
   let selectedTrendMuscle = 'chest';
   let trendWeeks = 8; // 8 or 12
   let selectedExerciseId = '';
+  let progressionMonths = 3; // 1 | 3 | 6 | 12 | 0(all), website parity
   let calYear = new Date().getFullYear();
   let calMonth = new Date().getMonth();
   let selectedCalDate = todayStr;
@@ -63,24 +64,24 @@ export function createAnalyticsView(app) {
     const detailHtml = (m) => {
       const subRows = (m.subregions || []).map((sub) => `
         <div class="muscle-detail-sub ${sub.status === 'low' ? 'is-low' : ''}">
-          <span>其中 ${escapeHtml(sub.label)}</span>
-          <strong>${sub.effectiveSets} 組</strong>
-          <span>直接 ${sub.directCount} · 間接 ${sub.indirectCount}${sub.recommendedMin !== null ? ` · 目標 ${sub.recommendedMin}–${sub.recommendedMax}` : ''}</span>
+          <span>${escapeHtml(t('ofWhich'))} ${escapeHtml(sub.label)}</span>
+          <strong>${sub.effectiveSets} ${escapeHtml(t('setsUnit'))}</strong>
+          <span>${escapeHtml(t('directSets'))} ${sub.directCount} · ${escapeHtml(t('indirectSets'))} ${sub.indirectCount}${sub.recommendedMin !== null ? ` · ${escapeHtml(t('targetLabel'))} ${sub.recommendedMin}–${sub.recommendedMax}` : ''}</span>
         </div>`).join('');
       const sources = (m.sources || []).slice(0, 6).map((source) => `
-        <div class="muscle-detail-source"><span>${escapeHtml(source.name)}</span><span>直接 ${source.directCount} · 間接 ${source.indirectCount} · ${formatNumber(source.kg)} kg</span></div>`).join('');
+        <div class="muscle-detail-source"><span>${escapeHtml(source.name)}</span><span>${escapeHtml(t('directSets'))} ${source.directCount} · ${escapeHtml(t('indirectSets'))} ${source.indirectCount} · ${formatNumber(source.kg)} kg</span></div>`).join('');
       return `
         <div class="muscle-detail" ${expandedMuscle === m.key ? '' : 'hidden'}>
           <div class="muscle-detail-grid">
-            <span>直接 <strong>${m.directCount} 組</strong></span>
-            <span>間接 <strong>${m.indirectCount} 組</strong></span>
-            <span>加權 <strong>${m.effectiveSets} 組</strong></span>
-            <span>分配重量 <strong>${formatNumber(m.kg)} kg</strong></span>
+            <span>${escapeHtml(t('directSets'))} <strong>${m.directCount} ${escapeHtml(t('setsUnit'))}</strong></span>
+            <span>${escapeHtml(t('indirectSets'))} <strong>${m.indirectCount} ${escapeHtml(t('setsUnit'))}</strong></span>
+            <span>${escapeHtml(t('weightedLabel'))} <strong>${m.effectiveSets} ${escapeHtml(t('setsUnit'))}</strong></span>
+            <span>${escapeHtml(t('allocatedKgLabel'))} <strong>${formatNumber(m.kg)} kg</strong></span>
           </div>
           ${(m.lengthenedSets || m.overallSets || m.shortenedSets) ? `<div class="muscle-length-line">拉長 ${m.lengthenedSets} · 整體 ${m.overallSets} · 縮短 ${m.shortenedSets}${m.lengthRatio !== null ? ` · 拉長:縮短 ${m.lengthRatio}:1` : ''}</div>` : ''}
-          ${m.key === 'hamstrings' ? `<div class="muscle-length-line">屈膝直接 ${m.kneeFlexionDirect} 組（最低 ${m.kneeFlexionDirectMin}）</div>` : ''}
+          ${m.key === 'hamstrings' ? `<div class="muscle-length-line">${escapeHtml(t('kneeFlexionDirectLabel', m.kneeFlexionDirect, m.kneeFlexionDirectMin))}</div>` : ''}
           ${subRows}
-          ${sources || '<div class="muscle-length-line">今週未有來源動作</div>'}
+          ${sources || `<div class="muscle-length-line">${escapeHtml(t('noSourceThisWeek'))}</div>`}
         </div>`;
     };
     const muscleRowsHtml = weekly.perMuscle.map((m) => {
@@ -95,7 +96,7 @@ export function createAnalyticsView(app) {
           <button type="button" class="muscle-vol-head" data-muscle-toggle="${m.key}" aria-expanded="${expanded}">
             <span class="muscle-vol-name">${escapeHtml(m.label)} <span class="muscle-chevron">${expanded ? '▲' : '▼'}</span></span>
             <span class="muscle-vol-right">
-              <span class="muscle-vol-sets"><strong>${m.key === 'neck' && m.effectiveSets === 0 ? '—' : m.effectiveSets}</strong> ${m.key === 'neck' && m.effectiveSets === 0 ? '' : '組'}</span>
+              <span class="muscle-vol-sets"><strong>${m.key === 'neck' && m.effectiveSets === 0 ? '—' : m.effectiveSets}</strong> ${m.key === 'neck' && m.effectiveSets === 0 ? '' : escapeHtml(t('setsUnit'))}</span>
               ${m.support ? '' : `<span class="vol-status-badge vol-${m.status}">${escapeHtml(m.statusLabel)}</span>`}
             </span>
           </button>
@@ -147,7 +148,7 @@ export function createAnalyticsView(app) {
             ${muscleRowsHtml}
           </div>
           <div class="scale-legend">
-            <span><i class="legend-swatch direct"></i>直接</span><span><i class="legend-swatch indirect"></i>間接×0.5</span><span>黑線＝最低目標</span><span style="margin-left:auto">24+</span>
+            <span><i class="legend-swatch direct"></i>${escapeHtml(t('directSets'))}</span><span><i class="legend-swatch indirect"></i>${escapeHtml(t('indirectSets'))}×0.5</span><span>${escapeHtml(t('minTargetLegend'))}</span><span style="margin-left:auto">24+</span>
           </div>
         </div>
 
@@ -187,8 +188,8 @@ export function createAnalyticsView(app) {
         </div>
 
         <div class="trend-meta-strip">
-          <span class="trend-stat-pill">${escapeHtml(t('avgPerWeek', trendData.avgSets))}</span>
-          <span class="trend-stat-pill green">${escapeHtml(t('inRangeWeeks', trendData.inRangeCount, trendData.weeksCount))}</span>
+          <span class="trend-stat-pill">${escapeHtml(t('avgPerWeek', trendData.avgSets, trendData.recordedWeeks, trendData.weeksCount))}</span>
+          <span class="trend-stat-pill green">${escapeHtml(trendData.recommendedMin === null ? t('supportNoWeeklyTarget') : t('inRangeWeeks', trendData.inRangeCount, trendData.recordedWeeks))}</span>
         </div>
 
         <div class="chart-legend">
@@ -216,11 +217,15 @@ export function createAnalyticsView(app) {
       selectedExerciseId = logged[0].exerciseId;
     }
 
-    const points = calcExerciseProgression(workouts, selectedExerciseId);
+    const cutoff = progressionMonths === 0 ? '' : (() => { const d = new Date(`${todayStr}T00:00:00`); d.setDate(d.getDate() - Math.round(progressionMonths * 30.44)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+    const points = calcExerciseProgression(workouts, selectedExerciseId).filter((point) => !cutoff || point.date >= cutoff);
     const bestWeight = points.length ? Math.max(...points.map((p) => p.maxWeight)) : 0;
     const best1RM = points.length ? Math.max(...points.map((p) => p.best1RM)) : 0;
     const latest = points[points.length - 1];
+    const first = points[0];
+    const changePct = first && latest && first.best1RM > 0 ? Math.round(((latest.best1RM - first.best1RM) / first.best1RM) * 1000) / 10 : 0;
     const recentRows = [...points].reverse().slice(0, 8);
+    const periodButtons = [1, 3, 6, 12, 0].map((option) => `<button type="button" class="seg-btn ${progressionMonths === option ? 'active' : ''}" data-progression-months="${option}" aria-pressed="${progressionMonths === option}">${escapeHtml(t(option === 0 ? 'progressionPeriodAll' : `progressionPeriod${option}`))}</button>`).join('');
 
     return `
       <div class="card analytics-card">
@@ -228,6 +233,9 @@ export function createAnalyticsView(app) {
           <h2 class="section-title">${escapeHtml(t('progressionTitle'))}</h2>
           <span class="sub-hint">${escapeHtml(t('epleyLabel'))}</span>
         </div>
+        <div class="seg-toggle progression-period" role="group" aria-label="${escapeHtml(t('progressionPeriodLabel'))}">${periodButtons}</div>
+        <p class="setting-desc block-desc">${escapeHtml(t('progressionCaution'))}</p>
+        ${points.length >= 2 ? `<p class="progression-change">${escapeHtml(t('progressionChange', first.best1RM, latest.best1RM, changePct))}</p>` : `<p class="empty-inline">${escapeHtml(t('progressionPeriodEmpty'))}</p>`}
 
         <select id="analytics-exercise-select" class="select-full" aria-label="${escapeHtml(t('selectExerciseAria'))}">
           ${logged.map((ex) => `
@@ -426,6 +434,13 @@ export function createAnalyticsView(app) {
         return;
       }
 
+      const progressionBtn = e.target.closest('[data-progression-months]');
+      if (progressionBtn) {
+        progressionMonths = Number(progressionBtn.dataset.progressionMonths);
+        render();
+        return;
+      }
+
       const trendMuscleBtn = e.target.closest('[data-trend-muscle]');
       if (trendMuscleBtn) {
         selectedTrendMuscle = trendMuscleBtn.dataset.trendMuscle;
@@ -475,7 +490,7 @@ export function createAnalyticsView(app) {
         const preview = container.querySelector('.muscle-preview');
         if (!muscle || !preview) return;
         pressState.shown = true;
-        preview.innerHTML = `<strong>${escapeHtml(muscle.label)} ${muscle.effectiveSets} 組</strong><span>直接 ${muscle.directCount} · 間接 ${muscle.indirectCount}</span><span>${formatNumber(muscle.kg)} kg</span>`;
+        preview.innerHTML = `<strong>${escapeHtml(muscle.label)} ${muscle.effectiveSets} ${escapeHtml(t('setsUnit'))}</strong><span>${escapeHtml(t('directSets'))} ${muscle.directCount} · ${escapeHtml(t('indirectSets'))} ${muscle.indirectCount}</span><span>${formatNumber(muscle.kg)} kg</span>`;
         preview.hidden = false;
         preview.style.left = `${Math.min(window.innerWidth - 150, Math.max(12, e.clientX - 70))}px`;
         preview.style.top = `${Math.max(12, e.clientY - 96)}px`;

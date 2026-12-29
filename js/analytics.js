@@ -9,21 +9,21 @@
  */
 
 import { MUSCLE_GROUPS, exerciseLibrary, getExerciseDisplayName, getMuscleLabel, getCanonicalCredits, isHamstringKneeFlexion } from './exercises.js';
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
 
 export const RECOMMENDED_MIN_SETS = 12;
 export const RECOMMENDED_MAX_SETS = 20;
 
 export const ANALYTICS_MUSCLE_GROUPS = [
   { key: 'chest', min: 12, max: 20, directMin: 8, subregions: [
-    { key: 'chest_upper', label: '上胸', min: 6, max: 10, directMin: 4 },
-    { key: 'chest_mid_lower', label: '中下胸', min: null, max: null, directMin: null }
+    { key: 'chest_upper', label: '上胸', labelEn: 'Upper chest', min: 6, max: 10, directMin: 4 },
+    { key: 'chest_mid_lower', label: '中下胸', labelEn: 'Mid/lower chest', min: null, max: null, directMin: null }
   ]},
   { key: 'back', min: 14, max: 22, directMin: 8, subregions: [
-    { key: 'lats', label: '背闊', min: 8, max: 14, directMin: 4 },
-    { key: 'mid_upper_back', label: '中上背', min: 6, max: 12, directMin: 4 },
-    { key: 'upper_traps', label: '上斜方', min: null, max: null, directMin: null },
-    { key: 'lower_back', label: '下背（只記錄）', min: null, max: null, directMin: null }
+    { key: 'lats', label: '背闊', labelEn: 'Lats', min: 8, max: 14, directMin: 4 },
+    { key: 'mid_upper_back', label: '中上背', labelEn: 'Mid/upper back', min: 6, max: 12, directMin: 4 },
+    { key: 'upper_traps', label: '上斜方', labelEn: 'Upper traps', min: null, max: null, directMin: null },
+    { key: 'lower_back', label: '下背（只記錄）', labelEn: 'Lower back (tracking only)', min: null, max: null, directMin: null }
   ]},
   { key: 'front_delt', labelKey: 'deltFront', min: 4, max: 8, directMin: 0 },
   { key: 'side_delt', labelKey: 'deltMid', min: 10, max: 18, directMin: 8 },
@@ -211,7 +211,7 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
     let statusLabel = t('statusNone');
     if (group.support) {
       status = sets > 0 ? 'support' : 'none';
-      statusLabel = group.key === 'neck' ? '可選' : '支援';
+      statusLabel = group.key === 'neck' ? t('optionalLabel') : t('supportLabel');
     } else if (sets > 0 && (sets < group.min || row.directCount < group.directMin || (group.key === 'hamstrings' && hamstringKneeFlexionDirect < group.kneeFlexionDirectMin))) {
       status = 'low';
       statusLabel = t('statusLowRange', group.min);
@@ -253,7 +253,7 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
     .filter((group) => group.key !== 'delt_unclassified' || stats[group.key].weightedSets > 0)
     .map((group) => ({
       ...makeRow(group, group.labelKey ? t(group.labelKey) : getMuscleLabel(group.key)),
-      subregions: (group.subregions || []).map((sub) => makeRow(sub, sub.label))
+      subregions: (group.subregions || []).map((sub) => makeRow(sub, getLang() === 'en' ? (sub.labelEn || sub.label) : sub.label))
     }));
 
   return {
@@ -291,6 +291,7 @@ export function calcWeeklyTonnageTrend(workouts, anchorWeekStart, weeksCount = 8
 export function calcMuscleWeeklyTrend(workouts, muscleKey, anchorWeekStart, weeksCount = 8) {
   const series = [];
   let sum = 0;
+  let recordedWeeks = 0;
   let inRangeCount = 0;
 
   for (let i = weeksCount - 1; i >= 0; i--) {
@@ -299,15 +300,23 @@ export function calcMuscleWeeklyTrend(workouts, muscleKey, anchorWeekStart, week
     const row = stats.perMuscle.find((m) => m.key === muscleKey);
     const sets = row ? row.effectiveSets : 0;
     const status = row ? row.status : 'none';
-    sum += sets;
-    if (row && row.recommendedMin !== null && sets >= row.recommendedMin && sets <= row.recommendedMax) {
-      inRangeCount++;
+    // Website parity: a week with no training records at all is missing data,
+    // not a valid zero. A recorded week with zero for this muscle stays valid.
+    const recorded = stats.workoutCount > 0 || stats.totalCompletedSets > 0;
+    if (recorded) {
+      recordedWeeks++;
+      sum += sets;
+      if (row && row.recommendedMin !== null && sets >= row.recommendedMin && sets <= row.recommendedMax) {
+        inRangeCount++;
+      }
     }
     series.push({
       weekStart: ws,
       label: `${ws.slice(5, 7)}/${ws.slice(8, 10)}`,
       effectiveSets: sets,
-      status
+      status,
+      recorded,
+      workoutCount: stats.workoutCount
     });
   }
 
@@ -316,8 +325,9 @@ export function calcMuscleWeeklyTrend(workouts, muscleKey, anchorWeekStart, week
     recommendedMin: ANALYTICS_MUSCLE_GROUPS.find((m) => m.key === muscleKey)?.min ?? RECOMMENDED_MIN_SETS,
     recommendedMax: ANALYTICS_MUSCLE_GROUPS.find((m) => m.key === muscleKey)?.max ?? RECOMMENDED_MAX_SETS,
     weeksCount,
+    recordedWeeks,
     series,
-    avgSets: Math.round((sum / Math.max(1, weeksCount)) * 10) / 10,
+    avgSets: recordedWeeks ? Math.round((sum / recordedWeeks) * 10) / 10 : 0,
     inRangeCount
   };
 }
