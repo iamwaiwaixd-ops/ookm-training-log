@@ -8,23 +8,40 @@
  * - Monthly calendar mapping
  */
 
-import { MUSCLE_GROUPS, exerciseLibrary, getExerciseDisplayName, getMuscleLabel, getMuscleGroupWeights, getDeltCreditWeights } from './exercises.js';
+import { MUSCLE_GROUPS, exerciseLibrary, getExerciseDisplayName, getMuscleLabel, getCanonicalCredits, isHamstringKneeFlexion } from './exercises.js';
 import { t } from './i18n.js';
 
 export const RECOMMENDED_MIN_SETS = 12;
 export const RECOMMENDED_MAX_SETS = 20;
 
-// Shoulder volume is reported as stimulus credits by delt head, never as
-// one combined shoulder total. Direct credit = 1.0; indirect credit = 0.5.
-export const DELT_CREDIT_GROUPS = [
-  { key: 'front_delt', labelKey: 'deltFront', min: 6, max: 10 },
-  { key: 'side_delt', labelKey: 'deltMid', min: 8, max: 14 },
-  { key: 'rear_delt', labelKey: 'deltRear', min: 6, max: 12 },
-  { key: 'delt_unclassified', labelKey: 'deltUnclassified', min: null, max: null }
+export const ANALYTICS_MUSCLE_GROUPS = [
+  { key: 'chest', min: 12, max: 20, directMin: 8, subregions: [
+    { key: 'chest_upper', label: '上胸', min: 6, max: 10, directMin: 4 },
+    { key: 'chest_mid_lower', label: '中下胸', min: null, max: null, directMin: null }
+  ]},
+  { key: 'back', min: 14, max: 22, directMin: 8, subregions: [
+    { key: 'lats', label: '背闊', min: 8, max: 14, directMin: 4 },
+    { key: 'mid_upper_back', label: '中上背', min: 6, max: 12, directMin: 4 },
+    { key: 'upper_traps', label: '上斜方', min: null, max: null, directMin: null },
+    { key: 'lower_back', label: '下背（只記錄）', min: null, max: null, directMin: null }
+  ]},
+  { key: 'front_delt', labelKey: 'deltFront', min: 4, max: 8, directMin: 0 },
+  { key: 'side_delt', labelKey: 'deltMid', min: 10, max: 18, directMin: 8 },
+  { key: 'rear_delt', labelKey: 'deltRear', min: 8, max: 14, directMin: 6 },
+  { key: 'biceps', min: 8, max: 16, directMin: 4 },
+  { key: 'triceps', min: 8, max: 16, directMin: 4 },
+  { key: 'quads', min: 12, max: 20, directMin: 6 },
+  { key: 'hamstrings', min: 10, max: 16, directMin: 6, kneeFlexionDirectMin: 4 },
+  { key: 'glutes', min: 8, max: 16, directMin: 0 },
+  { key: 'calves', min: 10, max: 18, directMin: 8 },
+  { key: 'core', min: 6, max: 12, directMin: 0, support: true },
+  { key: 'adductors', min: 4, max: 8, directMin: 0, support: true },
+  { key: 'forearms', min: 4, max: 8, directMin: 0, support: true },
+  { key: 'neck', min: null, max: null, directMin: null, support: true },
+  { key: 'delt_unclassified', labelKey: 'deltUnclassified', min: null, max: null, directMin: null, support: true }
 ];
-export const ANALYTICS_MUSCLE_GROUPS = MUSCLE_GROUPS.flatMap((m) =>
-  m.key === 'shoulders' ? DELT_CREDIT_GROUPS : [{ ...m, min: RECOMMENDED_MIN_SETS, max: RECOMMENDED_MAX_SETS }]
-);
+export const DELT_CREDIT_GROUPS = ANALYTICS_MUSCLE_GROUPS.filter((m) => m.key.endsWith('_delt') || m.key === 'delt_unclassified');
+const ALL_CREDIT_KEYS = [...new Set(ANALYTICS_MUSCLE_GROUPS.flatMap((m) => [m.key, ...(m.subregions || []).map((s) => s.key)]))];
 
 /**
  * Epley 1RM formula: weight * (1 + reps / 30)
@@ -138,90 +155,106 @@ export function calcWorkoutSummary(workout) {
 export function calcWeeklyAnalytics(workouts, weekStartStr) {
   const weekEndStr = getWeekEndStr(weekStartStr);
   const inWeek = workouts.filter((w) => w.date >= weekStartStr && w.date <= weekEndStr);
-
-  const muscleEffectiveSets = Object.fromEntries(ANALYTICS_MUSCLE_GROUPS.map((m) => [m.key, 0]));
-  const muscleCompletedSets = Object.fromEntries(ANALYTICS_MUSCLE_GROUPS.map((m) => [m.key, 0]));
-  const muscleDirectSets = Object.fromEntries(ANALYTICS_MUSCLE_GROUPS.map((m) => [m.key, 0]));
-  const muscleIndirectSets = Object.fromEntries(ANALYTICS_MUSCLE_GROUPS.map((m) => [m.key, 0]));
-  const muscleLengthSets = Object.fromEntries(ANALYTICS_MUSCLE_GROUPS.map((m) => [m.key, { lengthened: 0, overall: 0, shortened: 0 }]));
+  const blank = () => ({ directCount: 0, indirectCount: 0, weightedSets: 0, completedWeighted: 0, kg: 0, lengthened: 0, overall: 0, shortened: 0, sources: new Map() });
+  const stats = Object.fromEntries(ALL_CREDIT_KEYS.map((key) => [key, blank()]));
   let totalEffectiveSets = 0;
   let totalCompletedSets = 0;
   let totalTonnage = 0;
+  let hamstringKneeFlexionDirect = 0;
 
-  for (const w of inWeek) {
-    for (const entry of w.entries || []) {
+  for (const workout of inWeek) {
+    for (const entry of workout.entries || []) {
       const ex = resolveEntryExercise(entry);
-      const groupWeights = getMuscleGroupWeights(ex);
-      delete groupWeights.shoulders;
-      const creditWeights = { ...groupWeights, ...getDeltCreditWeights(ex) };
-
+      const credits = getCanonicalCredits(ex);
       const sets = entry.sets || [];
       for (let i = 0; i < sets.length; i++) {
-        const s = sets[i];
-        if (s.completed === false) continue;
-        const wKg = Number(s.weight) || 0;
-        const reps = Number(s.reps) || 0;
+        const set = sets[i];
+        if (set.completed === false) continue;
+        const weightKg = Number(set.weight) || 0;
+        const reps = Number(set.reps) || 0;
         if (reps <= 0) continue;
-
-        const dropExt = isDropExtension(s, sets[i - 1]);
+        const dropExt = isDropExtension(set, sets[i - 1]);
+        const tonnage = weightKg * reps;
         if (!dropExt) totalCompletedSets++;
-        totalTonnage += wKg * reps;
-
-        const effective = isEffectiveSet(s, sets[i - 1]);
+        totalTonnage += tonnage;
+        const effective = isEffectiveSet(set, sets[i - 1]);
         if (effective) totalEffectiveSets++;
+        if (effective && credits.hamstrings >= 1 && isHamstringKneeFlexion(ex)) hamstringKneeFlexionDirect++;
 
-        for (const [m, weight] of Object.entries(creditWeights)) {
-          if (muscleCompletedSets[m] === undefined) continue;
-          if (!dropExt) muscleCompletedSets[m] += weight;
+        for (const [key, credit] of Object.entries(credits)) {
+          const row = stats[key];
+          if (!row || !(credit > 0)) continue;
+          if (!dropExt) row.completedWeighted += credit;
+          row.kg += tonnage * credit;
           if (!effective) continue;
-          muscleEffectiveSets[m] += weight;
-          if (weight >= 1) muscleDirectSets[m] += weight;
-          else muscleIndirectSets[m] += weight;
-          if (ex && muscleLengthSets[m][ex.muscle_length] !== undefined) {
-            muscleLengthSets[m][ex.muscle_length] += weight;
-          }
+          row.weightedSets += credit;
+          if (credit >= 1) row.directCount++;
+          else row.indirectCount++;
+          if (ex && row[ex.muscle_length] !== undefined) row[ex.muscle_length] += credit;
+          const sourceKey = entry.exerciseId || getExerciseDisplayName(ex);
+          const source = row.sources.get(sourceKey) || { exerciseId: entry.exerciseId, name: getExerciseDisplayName(ex), directCount: 0, indirectCount: 0, weightedSets: 0, kg: 0 };
+          if (credit >= 1) source.directCount++;
+          else source.indirectCount++;
+          source.weightedSets += credit;
+          source.kg += tonnage * credit;
+          row.sources.set(sourceKey, source);
         }
       }
     }
   }
 
+  const round1 = (value) => Math.round(value * 10) / 10;
+  const makeRow = (group, label) => {
+    const row = stats[group.key];
+    const sets = round1(row.weightedSets);
+    let status = 'none';
+    let statusLabel = t('statusNone');
+    if (group.support) {
+      status = sets > 0 ? 'support' : 'none';
+      statusLabel = group.key === 'neck' ? '可選' : '支援';
+    } else if (sets > 0 && (sets < group.min || row.directCount < group.directMin || (group.key === 'hamstrings' && hamstringKneeFlexionDirect < group.kneeFlexionDirectMin))) {
+      status = 'low';
+      statusLabel = t('statusLowRange', group.min);
+    } else if (sets >= group.min && sets <= group.max) {
+      status = 'optimal';
+      statusLabel = t('statusOptimalRange', group.min, group.max);
+    } else if (sets > group.max) {
+      status = 'high';
+      statusLabel = t('statusHighRange', group.max);
+    }
+    return {
+      key: group.key,
+      label,
+      effectiveSets: sets,
+      weightedSets: sets,
+      completedSets: round1(row.completedWeighted),
+      directCount: row.directCount,
+      indirectCount: row.indirectCount,
+      directSets: row.directCount,
+      indirectSets: row.indirectCount,
+      kg: round1(row.kg),
+      recommendedMin: group.min,
+      recommendedMax: group.max,
+      directMin: group.directMin,
+      support: !!group.support,
+      isDeltCredit: group.key.endsWith('_delt'),
+      status,
+      statusLabel,
+      lengthenedSets: round1(row.lengthened),
+      overallSets: round1(row.overall),
+      shortenedSets: round1(row.shortened),
+      lengthRatio: row.shortened > 0 ? round1(row.lengthened / row.shortened) : null,
+      sources: [...row.sources.values()].map((source) => ({ ...source, weightedSets: round1(source.weightedSets), kg: round1(source.kg) })).sort((a, b) => b.weightedSets - a.weightedSets),
+      ...(group.key === 'hamstrings' ? { kneeFlexionDirect: hamstringKneeFlexionDirect, kneeFlexionDirectMin: group.kneeFlexionDirectMin } : {})
+    };
+  };
+
   const perMuscle = ANALYTICS_MUSCLE_GROUPS
-    .filter((m) => m.key !== 'delt_unclassified' || muscleEffectiveSets[m.key] > 0)
-    .map((m) => {
-      const sets = muscleEffectiveSets[m.key];
-      let status = 'none';
-      let statusLabel = t('statusNone');
-      if (m.min !== null && sets > 0 && sets < m.min) {
-        status = 'low';
-        statusLabel = t('statusLowRange', m.min);
-      } else if (m.min !== null && sets >= m.min && sets <= m.max) {
-        status = 'optimal';
-        statusLabel = t('statusOptimalRange', m.min, m.max);
-      } else if (m.max !== null && sets > m.max) {
-        status = 'high';
-        statusLabel = t('statusHighRange', m.max);
-      } else if (sets > 0) {
-        status = 'optimal';
-        statusLabel = t('statusUnclassified');
-      }
-      return {
-        key: m.key,
-        label: m.labelKey ? t(m.labelKey) : getMuscleLabel(m.key),
-        effectiveSets: Math.round(sets * 10) / 10,
-        completedSets: Math.round(muscleCompletedSets[m.key] * 10) / 10,
-        directSets: Math.round(muscleDirectSets[m.key] * 10) / 10,
-        indirectSets: Math.round(muscleIndirectSets[m.key] * 10) / 10,
-        recommendedMin: m.min,
-        recommendedMax: m.max,
-        isDeltCredit: DELT_CREDIT_GROUPS.some((d) => d.key === m.key),
-        status,
-        statusLabel,
-        lengthenedSets: Math.round(muscleLengthSets[m.key].lengthened * 10) / 10,
-        overallSets: Math.round(muscleLengthSets[m.key].overall * 10) / 10,
-        shortenedSets: Math.round(muscleLengthSets[m.key].shortened * 10) / 10,
-        lengthRatio: muscleLengthSets[m.key].shortened > 0 ? Math.round((muscleLengthSets[m.key].lengthened / muscleLengthSets[m.key].shortened) * 10) / 10 : null
-      };
-    });
+    .filter((group) => group.key !== 'delt_unclassified' || stats[group.key].weightedSets > 0)
+    .map((group) => ({
+      ...makeRow(group, group.labelKey ? t(group.labelKey) : getMuscleLabel(group.key)),
+      subregions: (group.subregions || []).map((sub) => makeRow(sub, sub.label))
+    }));
 
   return {
     weekStartStr,
@@ -229,7 +262,7 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
     workoutCount: inWeek.length,
     totalEffectiveSets,
     totalCompletedSets,
-    totalTonnage: Math.round(totalTonnage * 10) / 10,
+    totalTonnage: round1(totalTonnage),
     perMuscle
   };
 }

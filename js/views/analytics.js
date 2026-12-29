@@ -42,6 +42,9 @@ export function createAnalyticsView(app) {
   let selectedCalDate = todayStr;
   let containerEl = null;
   let abortCtrl = null;
+  let expandedMuscle = '';
+  let pressState = null;
+  let suppressClickUntil = 0;
 
   function formatWeekRangeLabel(ws, we) {
     const thisWeekStart = getWeekStartStr(getTodayDateStr());
@@ -57,30 +60,51 @@ export function createAnalyticsView(app) {
     const tonnes = (weekly.totalTonnage / 1000).toFixed(2);
     const scaleMax = 24;
 
-    const muscleRowsHtml = weekly.perMuscle.map((m) => {
-      const pct = Math.min(100, Math.round((m.effectiveSets / scaleMax) * 100));
-      const targetBand = m.recommendedMin !== null
-        ? `<div class="target-zone-band" style="left:${(m.recommendedMin / scaleMax) * 100}%; width:${((m.recommendedMax - m.recommendedMin) / scaleMax) * 100}%"></div>`
-        : '';
-      const unit = m.isDeltCredit ? t('stimulusCredits') : t('setsUnit');
-      const directLine = m.isDeltCredit
-        ? `<div class="muscle-length-line">${escapeHtml(t('directSets'))} ${m.directSets} · ${escapeHtml(t('indirectSets'))} ${m.indirectSets}</div>`
-        : '';
+    const detailHtml = (m) => {
+      const subRows = (m.subregions || []).map((sub) => `
+        <div class="muscle-detail-sub ${sub.status === 'low' ? 'is-low' : ''}">
+          <span>其中 ${escapeHtml(sub.label)}</span>
+          <strong>${sub.effectiveSets} 組</strong>
+          <span>直接 ${sub.directCount} · 間接 ${sub.indirectCount}${sub.recommendedMin !== null ? ` · 目標 ${sub.recommendedMin}–${sub.recommendedMax}` : ''}</span>
+        </div>`).join('');
+      const sources = (m.sources || []).slice(0, 6).map((source) => `
+        <div class="muscle-detail-source"><span>${escapeHtml(source.name)}</span><span>直接 ${source.directCount} · 間接 ${source.indirectCount} · ${formatNumber(source.kg)} kg</span></div>`).join('');
       return `
-        <div class="muscle-vol-row">
-          <div class="muscle-vol-head">
-            <span class="muscle-vol-name">${escapeHtml(m.label)}</span>
-            <div class="muscle-vol-right">
-              <span class="muscle-vol-sets"><strong>${m.effectiveSets}</strong> ${escapeHtml(unit)}</span>
-              <span class="vol-status-badge vol-${m.status}">${escapeHtml(m.statusLabel)}</span>
-            </div>
+        <div class="muscle-detail" ${expandedMuscle === m.key ? '' : 'hidden'}>
+          <div class="muscle-detail-grid">
+            <span>直接 <strong>${m.directCount} 組</strong></span>
+            <span>間接 <strong>${m.indirectCount} 組</strong></span>
+            <span>加權 <strong>${m.effectiveSets} 組</strong></span>
+            <span>分配重量 <strong>${formatNumber(m.kg)} kg</strong></span>
           </div>
-          <div class="muscle-bar-track">
-            ${targetBand}
-            <div class="muscle-bar-fill vol-fill-${m.status}" style="width:${pct}%"></div>
+          ${(m.lengthenedSets || m.overallSets || m.shortenedSets) ? `<div class="muscle-length-line">拉長 ${m.lengthenedSets} · 整體 ${m.overallSets} · 縮短 ${m.shortenedSets}${m.lengthRatio !== null ? ` · 拉長:縮短 ${m.lengthRatio}:1` : ''}</div>` : ''}
+          ${m.key === 'hamstrings' ? `<div class="muscle-length-line">屈膝直接 ${m.kneeFlexionDirect} 組（最低 ${m.kneeFlexionDirectMin}）</div>` : ''}
+          ${subRows}
+          ${sources || '<div class="muscle-length-line">今週未有來源動作</div>'}
+        </div>`;
+    };
+    const muscleRowsHtml = weekly.perMuscle.map((m) => {
+      const directPct = Math.min(100, (m.directCount / scaleMax) * 100);
+      const indirectPct = Math.min(100 - directPct, ((m.indirectCount * 0.5) / scaleMax) * 100);
+      const tick = m.recommendedMin !== null && !m.support
+        ? `<i class="muscle-min-tick" style="left:${(m.recommendedMin / scaleMax) * 100}%"></i>`
+        : '';
+      const expanded = expandedMuscle === m.key;
+      return `
+        <div class="muscle-vol-row ${m.support ? 'is-support' : ''}" data-muscle-row="${m.key}">
+          <button type="button" class="muscle-vol-head" data-muscle-toggle="${m.key}" aria-expanded="${expanded}">
+            <span class="muscle-vol-name">${escapeHtml(m.label)} <span class="muscle-chevron">${expanded ? '▲' : '▼'}</span></span>
+            <span class="muscle-vol-right">
+              <span class="muscle-vol-sets"><strong>${m.key === 'neck' && m.effectiveSets === 0 ? '—' : m.effectiveSets}</strong> ${m.key === 'neck' && m.effectiveSets === 0 ? '' : '組'}</span>
+              ${m.support ? '' : `<span class="vol-status-badge vol-${m.status}">${escapeHtml(m.statusLabel)}</span>`}
+            </span>
+          </button>
+          <div class="muscle-bar-track" aria-hidden="true">
+            <i class="muscle-bar-direct" style="width:${directPct}%"></i>
+            <i class="muscle-bar-indirect" style="left:${directPct}%; width:${indirectPct}%"></i>
+            ${tick}
           </div>
-          ${directLine}
-          ${(m.lengthenedSets||m.shortenedSets||m.overallSets) ? `<div class="muscle-length-line">拉長 ${m.lengthenedSets} · 整體 ${m.overallSets} · 縮短 ${m.shortenedSets}${m.lengthRatio!==null ? ` · 拉長:縮短 ${m.lengthRatio}:1` : ''}</div>` : ''}
+          ${detailHtml(m)}
         </div>
       `;
     }).join('');
@@ -123,10 +147,7 @@ export function createAnalyticsView(app) {
             ${muscleRowsHtml}
           </div>
           <div class="scale-legend">
-            <span>0</span>
-            <span style="margin-left:44%">12${escapeHtml(t('setsUnit'))}</span>
-            <span style="margin-left:24%">20${escapeHtml(t('setsUnit'))}</span>
-            <span style="margin-left:auto">24+</span>
+            <span><i class="legend-swatch direct"></i>直接</span><span><i class="legend-swatch indirect"></i>間接×0.5</span><span>黑線＝最低目標</span><span style="margin-left:auto">24+</span>
           </div>
         </div>
 
@@ -366,6 +387,7 @@ export function createAnalyticsView(app) {
         </header>
 
         ${renderWeeklySection(workouts)}
+        <div class="muscle-preview" hidden></div>
         ${renderMuscleTrendSection(workouts)}
         ${renderProgressionSection(workouts)}
         ${renderCalendarSection(workouts)}
@@ -383,6 +405,13 @@ export function createAnalyticsView(app) {
     render();
 
     container.addEventListener('click', (e) => {
+      const muscleBtn = e.target.closest('[data-muscle-toggle]');
+      if (muscleBtn) {
+        if (Date.now() < suppressClickUntil) return;
+        expandedMuscle = expandedMuscle === muscleBtn.dataset.muscleToggle ? '' : muscleBtn.dataset.muscleToggle;
+        render();
+        return;
+      }
       const weekBtn = e.target.closest('[data-week-step]');
       if (weekBtn) {
         activeWeekStart = shiftWeek(activeWeekStart, Number(weekBtn.dataset.weekStep));
@@ -429,6 +458,45 @@ export function createAnalyticsView(app) {
         });
       }
     }, { signal });
+
+    const hidePreview = () => {
+      const preview = container.querySelector('.muscle-preview');
+      if (preview) preview.hidden = true;
+    };
+    container.addEventListener('pointerdown', (e) => {
+      const row = e.target.closest('[data-muscle-row]');
+      if (!row) return;
+      const key = row.dataset.muscleRow;
+      pressState = { key, x: e.clientX, y: e.clientY, shown: false, timer: setTimeout(() => {
+        if (!pressState || pressState.key !== key) return;
+        const weekly = calcWeeklyAnalytics(app.state.workouts || [], activeWeekStart);
+        const muscle = weekly.perMuscle.find((item) => item.key === key);
+        const preview = container.querySelector('.muscle-preview');
+        if (!muscle || !preview) return;
+        pressState.shown = true;
+        preview.innerHTML = `<strong>${escapeHtml(muscle.label)} ${muscle.effectiveSets} 組</strong><span>直接 ${muscle.directCount} · 間接 ${muscle.indirectCount}</span><span>${formatNumber(muscle.kg)} kg</span>`;
+        preview.hidden = false;
+        preview.style.left = `${Math.min(window.innerWidth - 150, Math.max(12, e.clientX - 70))}px`;
+        preview.style.top = `${Math.max(12, e.clientY - 96)}px`;
+      }, 160) };
+    }, { signal });
+    container.addEventListener('pointermove', (e) => {
+      if (!pressState) return;
+      if (Math.hypot(e.clientX - pressState.x, e.clientY - pressState.y) > 8) {
+        clearTimeout(pressState.timer);
+        pressState = null;
+        hidePreview();
+      }
+    }, { signal });
+    const endPress = () => {
+      if (!pressState) return;
+      clearTimeout(pressState.timer);
+      if (pressState.shown) suppressClickUntil = Date.now() + 350;
+      pressState = null;
+      hidePreview();
+    };
+    container.addEventListener('pointerup', endPress, { signal });
+    container.addEventListener('pointercancel', endPress, { signal });
 
     container.addEventListener('change', (e) => {
       if (e.target.id === 'analytics-exercise-select') {

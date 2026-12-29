@@ -100,6 +100,74 @@ export function getDeltCreditWeights(ex) {
   return out;
 }
 
+
+// Canonical volume credits shared by App, website backend and weekly report.
+// Parent rows and overlapping subregions are both returned; subregions are
+// "of which" values and must never be summed into the parent.
+export function getCanonicalCredits(ex) {
+  if (!ex || ex.hardest_at === 'none') return {};
+  const raw = ex.muscle_weights && Object.keys(ex.muscle_weights).length ? ex.muscle_weights : null;
+  const out = {};
+  const put = (key, value) => {
+    const v = Number(value) || 0;
+    if (v > 0) out[key] = Math.max(out[key] || 0, v);
+  };
+  if (raw) {
+    for (const [key, value] of Object.entries(raw)) {
+      if (key === 'upper_back') put('mid_upper_back', value);
+      else put(key, value);
+    }
+    // Chest parent/subregions.
+    const chestParent = Math.max(out.chest || 0, out.chest_upper || 0, out.chest_mid_lower || 0);
+    if (chestParent > 0) {
+      out.chest = chestParent;
+      if (!out.chest_upper && !out.chest_mid_lower) {
+        out.chest_upper = 0.5;
+        out.chest_mid_lower = chestParent;
+      } else if (out.chest_upper === 1 && !out.chest_mid_lower) {
+        out.chest_mid_lower = 0.5;
+      } else if (out.chest_mid_lower === 1 && !out.chest_upper) {
+        out.chest_upper = 0;
+        delete out.chest_upper;
+      }
+    }
+    // Back parent is explicit for face pull/reverse fly/deadlift/shrug;
+    // otherwise it follows the strongest lats/mid-upper stimulus.
+    if (raw.back === undefined) {
+      const backParent = Math.max(out.lats || 0, out.mid_upper_back || 0);
+      if (backParent > 0) out.back = backParent;
+    } else if ((Number(raw.back) || 0) === 0) {
+      delete out.back;
+    }
+    if (out.lats === 0) delete out.lats;
+    return out;
+  }
+  for (const muscle of ex.primaryMuscles || []) {
+    if (muscle === 'shoulders') {
+      const head = { front: 'front_delt', mid: 'side_delt', rear: 'rear_delt' }[ex.delt_head];
+      put(head || 'delt_unclassified', 1);
+    } else if (muscle === 'back') {
+      put('back', 1); put('lats', 0.5); put('mid_upper_back', 0.5);
+    } else if (muscle === 'chest') {
+      put('chest', 1); put('chest_upper', 0.5); put('chest_mid_lower', 1);
+    } else put(muscle, 1);
+  }
+  for (const muscle of ex.secondaryMuscles || []) {
+    if (muscle === 'shoulders') {
+      const head = { front: 'front_delt', mid: 'side_delt', rear: 'rear_delt' }[ex.delt_head];
+      put(head || 'delt_unclassified', 0.5);
+    } else if (!out[muscle]) put(muscle, 0.5);
+  }
+  return out;
+}
+
+export function isHamstringKneeFlexion(ex) {
+  if (!ex) return false;
+  const pattern = String(ex.movement_pattern || '');
+  const name = `${ex.nameZh || ''} ${ex.nameEn || ''}`;
+  return pattern.includes('膝屈曲') || /leg curl|腿彎舉|nordic|glute[- ]ham/i.test(name);
+}
+
 export const MUSCLE_MAP = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m.key, m]));
 
 const EQUIP_EN_MAP = {

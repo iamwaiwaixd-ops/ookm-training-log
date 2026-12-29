@@ -4,12 +4,12 @@
   "license": "CC-BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "generatedAt": "2026-12-15",
-  "count": 950,
+  "count": 964,
   "zhCount": 336,
   "tensionCounts": {
-   "shortened": 220,
-   "lengthened": 182,
-   "mid": 548
+   "lengthened": 184,
+   "mid": 559,
+   "shortened": 221
   },
   "resistanceProfileCounts": {
    "unclassified": 153,
@@ -30,7 +30,7 @@
    "unclassified": 38
   },
   "reclassifiedAt": "2026-12-24",
-  "classificationSystem": "hardest_at + muscle_length + muscle_weights 1.0/0.5",
+  "classificationSystem": "canonical credits 0/0.5/1; parent + overlapping subregions; direct/indirect counts",
   "hardestAtCounts": {
    "setup": 94,
    "varies": 58,
@@ -45,7 +45,8 @@
    "overall": 228,
    "shortened": 262,
    "none": 163
-  }
+  },
+  "classificationSyncAt": "2026-12-29"
  },
  "equipmentLabelsZh": {
   "Incline bench": "上斜椅",
@@ -86,11 +87,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 41
   },
@@ -335,11 +337,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 1.0
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 48
   },
@@ -367,11 +370,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "彈力帶拉長阻力上升,重新計算",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 62
   },
@@ -428,14 +432,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "彈力帶拉長阻力上升,重新計算",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 41
   },
@@ -575,8 +579,8 @@
    "nameEn": "Barbell Lunges Walking",
    "nameZh": "槓鈴行走弓箭步",
    "primaryMuscles": [
-    "glutes",
-    "quads"
+    "quads",
+    "glutes"
    ],
    "secondaryMuscles": [],
    "equipment": [
@@ -586,15 +590,19 @@
    "lengthened_tension": "mid",
    "resistance_profile": "descending",
    "resistance_confidence": "high",
-   "movement_pattern": "伸展/活動度/有氧/等長",
+   "movement_pattern": "弓步/分腿蹲",
    "load_source": "自由重量",
-   "hardest_at": "none",
+   "hardest_at": "middle",
    "hardest_at_default": null,
-   "muscle_weights": {},
-   "classification_basis": "伸展/活動度/有氧/等長規則",
+   "muscle_weights": {
+    "quads": 1.0,
+    "glutes": 1.0,
+    "adductors": 0.5
+   },
+   "classification_basis": "2026-12-29分類修正：行走弓箭步計組",
    "classification_confidence": "高",
-   "review_status": "無標籤無組數",
-   "muscle_length": "none",
+   "review_status": "2026-12-29分類同步",
+   "muscle_length": "overall",
    "popularity": 42
   },
   {
@@ -657,9 +665,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 38
   },
@@ -688,13 +696,13 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "upper_back": 1.0,
-    "lats": 1.0,
+    "lats": 0.0,
     "rear_delt": 0.5,
     "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：手肘外展划船中上背直接、背闊0",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -722,14 +730,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -947,12 +955,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "triceps": 1.0,
-    "chest": 1.0,
+    "chest": 0.5,
     "front_delt": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：窄握臥推三頭直接、胸間接",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 64
   },
@@ -1019,12 +1027,12 @@
    "muscle_weights": {
     "lats": 1.0,
     "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：手肘貼身/向髖划船背闊直接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 83
   },
@@ -1052,14 +1060,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -1087,14 +1095,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -1122,14 +1130,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 89
   },
@@ -1157,14 +1165,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -1656,12 +1664,13 @@
    "hardest_at": "machine",
    "hardest_at_default": null,
    "muscle_weights": {
-    "rear_delt": 1.0,
-    "upper_back": 0.5
+    "back": 0.5,
+    "mid_upper_back": 0.5,
+    "rear_delt": 1.0
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29分類修正：後三角主動",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 42
   },
@@ -1969,12 +1978,11 @@
    "hardest_at": "setup",
    "hardest_at_default": "shortened",
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 51
   },
@@ -2031,12 +2039,11 @@
    "hardest_at": "setup",
    "hardest_at_default": "shortened",
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 37
   },
@@ -2167,8 +2174,7 @@
    "nameEn": "Calf Press Using Leg Press Machine",
    "nameZh": "腿推機提踵",
    "primaryMuscles": [
-    "quads",
-    "glutes"
+    "calves"
    ],
    "secondaryMuscles": [
     "adductors"
@@ -2180,18 +2186,16 @@
    "lengthened_tension": "lengthened",
    "resistance_profile": "descending",
    "resistance_confidence": "high",
-   "movement_pattern": "腿推模式",
+   "movement_pattern": "提踵",
    "load_source": "器械(凸輪/槓桿)",
    "hardest_at": "machine",
    "hardest_at_default": null,
    "muscle_weights": {
-    "quads": 1.0,
-    "glutes": 1.0,
-    "adductors": 0.5
+    "calves": 1.0
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29分類修正：只計小腿",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 62
   },
@@ -2408,11 +2412,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 1.0
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 67
   },
@@ -2440,11 +2445,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 75
   },
@@ -2472,11 +2478,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 47
   },
@@ -2720,11 +2727,14 @@
     "hamstrings": 1.0,
     "glutes": 1.0,
     "adductors": 0.5,
-    "lower_back": 0.5
+    "lower_back": 0.5,
+    "back": 0.5,
+    "upper_back": 0.5,
+    "upper_traps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：硬舉背部間接，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 95
   },
@@ -2824,11 +2834,14 @@
     "hamstrings": 1.0,
     "glutes": 1.0,
     "adductors": 0.5,
-    "lower_back": 0.5
+    "lower_back": 0.5,
+    "back": 0.5,
+    "upper_back": 0.5,
+    "upper_traps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：硬舉背部間接，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 38
   },
@@ -2889,11 +2902,13 @@
    "hardest_at": "middle",
    "hardest_at_default": null,
    "muscle_weights": {
-    "triceps": 1.0
+    "triceps": 1.0,
+    "chest": 0.5,
+    "front_delt": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般雙槓三頭直接、胸間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 69
   },
@@ -3134,11 +3149,14 @@
     "hamstrings": 1.0,
     "glutes": 1.0,
     "adductors": 0.5,
-    "lower_back": 0.5
+    "lower_back": 0.5,
+    "back": 0.5,
+    "upper_back": 0.5,
+    "upper_traps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：硬舉背部間接，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 38
   },
@@ -3303,12 +3321,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 28
   },
@@ -3381,7 +3398,8 @@
    "nameEn": "Dumbbell Lunges Walking",
    "nameZh": "啞鈴行走弓箭步",
    "primaryMuscles": [
-    "quads"
+    "quads",
+    "glutes"
    ],
    "secondaryMuscles": [],
    "equipment": [
@@ -3391,15 +3409,19 @@
    "lengthened_tension": "mid",
    "resistance_profile": "descending",
    "resistance_confidence": "high",
-   "movement_pattern": "伸展/活動度/有氧/等長",
+   "movement_pattern": "弓步/分腿蹲",
    "load_source": "自由重量",
-   "hardest_at": "none",
+   "hardest_at": "middle",
    "hardest_at_default": null,
-   "muscle_weights": {},
-   "classification_basis": "伸展/活動度/有氧/等長規則",
+   "muscle_weights": {
+    "quads": 1.0,
+    "glutes": 1.0,
+    "adductors": 0.5
+   },
+   "classification_basis": "2026-12-29分類修正：行走弓箭步計組",
    "classification_confidence": "高",
-   "review_status": "無標籤無組數",
-   "muscle_length": "none",
+   "review_status": "2026-12-29分類同步",
+   "muscle_length": "overall",
    "popularity": 42
   },
   {
@@ -3432,9 +3454,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 74
   },
@@ -3461,12 +3483,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 22
   },
@@ -3568,7 +3589,7 @@
    "nameEn": "Facepull",
    "nameZh": "滑輪面拉 (Face Pull)",
    "primaryMuscles": [
-    "back"
+    "shoulders"
    ],
    "secondaryMuscles": [
     "biceps",
@@ -3582,19 +3603,19 @@
    "resistance_profile": "ascending",
    "resistance_confidence": "high",
    "delt_head": "rear",
-   "movement_pattern": "水平划船(手肘貼身)",
+   "movement_pattern": "面拉",
    "load_source": "滑輪",
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "back": 0.5,
+    "mid_upper_back": 0.5,
+    "upper_traps": 0.5,
+    "rear_delt": 1.0
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29 Claude+撻撻核對：後三角主動，中上背/上斜方協同",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 81
   },
@@ -3773,19 +3794,18 @@
    "lengthened_tension": "mid",
    "resistance_profile": "ascending",
    "resistance_confidence": "medium",
-   "movement_pattern": "水平划船(手肘貼身)",
+   "movement_pattern": "垂直拉(下拉/引體)",
    "load_source": "自由重量",
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
     "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉分類修正",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 47
   },
@@ -3809,19 +3829,18 @@
    "lengthened_tension": "mid",
    "resistance_profile": "ascending",
    "resistance_confidence": "medium",
-   "movement_pattern": "水平划船(手肘貼身)",
+   "movement_pattern": "垂直拉(下拉/引體)",
    "load_source": "自由重量",
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
     "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉分類修正",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 47
   },
@@ -3994,12 +4013,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 61
   },
@@ -4026,12 +4044,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 34
   },
@@ -4123,9 +4140,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 48
   },
@@ -4315,14 +4332,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -4350,14 +4367,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -4420,12 +4437,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 28
   },
@@ -4453,12 +4469,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 85
   },
@@ -4519,9 +4534,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 58
   },
@@ -4657,12 +4672,13 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "rear_delt": 1.0,
-    "upper_back": 0.5
+    "back": 0.5,
+    "mid_upper_back": 0.5,
+    "rear_delt": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29分類修正：後三角主動",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 43
   },
@@ -4692,13 +4708,13 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "upper_back": 1.0,
-    "lats": 1.0,
+    "lats": 0.0,
     "rear_delt": 0.5,
     "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：手肘外展划船中上背直接、背闊0",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -4787,14 +4803,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -4822,14 +4838,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -4928,9 +4944,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 32
   },
@@ -4989,12 +5005,12 @@
    "muscle_weights": {
     "lats": 1.0,
     "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：手肘貼身/向髖划船背闊直接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -5087,11 +5103,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 47
   },
@@ -5119,11 +5136,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 47
   },
@@ -5151,11 +5169,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 41
   },
@@ -5389,12 +5408,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "quads": 1.0,
-    "glutes": 1.0,
+    "glutes": 0.5,
     "adductors": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：腿推臀部預設間接，避免無深度資料高估",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 91
   },
@@ -5423,12 +5442,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "quads": 1.0,
-    "glutes": 1.0,
+    "glutes": 0.5,
     "adductors": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：腿推臀部預設間接，避免無深度資料高估",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 48
   },
@@ -5438,7 +5457,8 @@
    "nameEn": "Leg Presses (narrow)",
    "nameZh": "窄距腿推機",
    "primaryMuscles": [
-    "back"
+    "quads",
+    "glutes"
    ],
    "secondaryMuscles": [
     "biceps",
@@ -5451,19 +5471,18 @@
    "lengthened_tension": "mid",
    "resistance_profile": "descending",
    "resistance_confidence": "high",
-   "movement_pattern": "水平划船(手肘貼身)",
+   "movement_pattern": "腿推模式",
    "load_source": "器械(凸輪/槓桿)",
    "hardest_at": "machine",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "quads": 1.0,
+    "glutes": 0.5,
+    "adductors": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：腿推分類修正",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 48
   },
@@ -5492,12 +5511,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "quads": 1.0,
-    "glutes": 1.0,
+    "glutes": 0.5,
     "adductors": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：腿推臀部預設間接，避免無深度資料高估",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 48
   },
@@ -5618,14 +5637,14 @@
    "hardest_at": "machine",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 50
   },
@@ -5653,14 +5672,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 49
   },
@@ -5688,14 +5707,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 49
   },
@@ -5795,9 +5814,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 38
   },
@@ -5947,12 +5966,11 @@
    "hardest_at": "machine",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 34
   },
@@ -6071,12 +6089,12 @@
    "muscle_weights": {
     "lats": 1.0,
     "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：手肘貼身/向髖划船背闊直接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -6203,11 +6221,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 47
   },
@@ -6235,11 +6254,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 47
   },
@@ -6296,14 +6316,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 38
   },
@@ -6708,14 +6728,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -6903,11 +6923,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 48
   },
@@ -6988,19 +7009,18 @@
    "lengthened_tension": "mid",
    "resistance_profile": "ascending",
    "resistance_confidence": "medium",
-   "movement_pattern": "水平划船(手肘貼身)",
+   "movement_pattern": "垂直拉(下拉/引體)",
    "load_source": "器械(凸輪/槓桿)",
    "hardest_at": "machine",
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
     "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "biceps": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：垂直拉分類修正",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 48
   },
@@ -7087,11 +7107,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 86
   },
@@ -7119,11 +7140,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 42
   },
@@ -7151,11 +7173,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 42
   },
@@ -7328,11 +7351,14 @@
     "hamstrings": 1.0,
     "glutes": 1.0,
     "adductors": 0.5,
-    "lower_back": 0.5
+    "lower_back": 0.5,
+    "back": 0.5,
+    "upper_back": 0.5,
+    "upper_traps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：硬舉背部間接，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 38
   },
@@ -7393,14 +7419,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 28
   },
@@ -7442,7 +7468,7 @@
    "nameEn": "Reverse Cable Flye",
    "nameZh": "滑輪反向飛鳥",
    "primaryMuscles": [
-    "chest"
+    "shoulders"
    ],
    "secondaryMuscles": [],
    "equipment": [
@@ -7453,16 +7479,18 @@
    "resistance_profile": "overall",
    "resistance_confidence": "medium",
    "delt_head": "rear",
-   "movement_pattern": "夾胸",
+   "movement_pattern": "後三角平舉/反向飛鳥",
    "load_source": "滑輪",
    "hardest_at": "setup",
    "hardest_at_default": "stretched",
    "muscle_weights": {
-    "chest": 1.0
+    "back": 0.5,
+    "mid_upper_back": 0.5,
+    "rear_delt": 1.0
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29分類修正：後三角主動",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 52
   },
@@ -7626,9 +7654,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 38
   },
@@ -7754,9 +7782,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 87
   },
@@ -7786,14 +7814,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -7821,14 +7849,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -7856,14 +7884,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -7892,13 +7920,13 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "upper_back": 1.0,
-    "lats": 1.0,
+    "lats": 0.0,
     "rear_delt": 0.5,
     "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：手肘外展划船中上背直接、背闊0",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 68
   },
@@ -7963,9 +7991,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 44
   },
@@ -8058,14 +8086,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 92
   },
@@ -8239,14 +8267,14 @@
    "hardest_at": "machine",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 79
   },
@@ -8304,14 +8332,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 49
   },
@@ -8474,12 +8502,13 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "upper_back": 1.0,
-    "forearms": 0.5
+    "forearms": 0.5,
+    "upper_traps": 1.0,
+    "back": 0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：聳肩只計上斜方分區，不計背總量",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 28
   },
@@ -8507,12 +8536,13 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "upper_back": 1.0,
-    "forearms": 0.5
+    "forearms": 0.5,
+    "upper_traps": 1.0,
+    "back": 0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：聳肩只計上斜方分區，不計背總量",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 30
   },
@@ -8540,12 +8570,13 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "upper_back": 1.0,
-    "forearms": 0.5
+    "forearms": 0.5,
+    "upper_traps": 1.0,
+    "back": 0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：聳肩只計上斜方分區，不計背總量",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 60
   },
@@ -8573,12 +8604,13 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "upper_back": 1.0,
-    "forearms": 0.5
+    "forearms": 0.5,
+    "upper_traps": 1.0,
+    "back": 0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：聳肩只計上斜方分區，不計背總量",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 68
   },
@@ -8664,14 +8696,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 38
   },
@@ -8727,12 +8759,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 22
   },
@@ -8761,12 +8792,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "quads": 1.0,
-    "glutes": 1.0,
+    "glutes": 0.5,
     "adductors": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：腿推臀部預設間接，避免無深度資料高估",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 42
   },
@@ -8800,9 +8831,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 32
   },
@@ -8907,11 +8938,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 41
   },
@@ -9477,9 +9509,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 55
   },
@@ -9656,11 +9688,14 @@
     "hamstrings": 1.0,
     "glutes": 1.0,
     "adductors": 0.5,
-    "lower_back": 0.5
+    "lower_back": 0.5,
+    "back": 0.5,
+    "upper_back": 0.5,
+    "upper_traps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：硬舉背部間接，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 59
   },
@@ -9723,13 +9758,13 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "upper_back": 1.0,
-    "lats": 1.0,
+    "lats": 0.0,
     "rear_delt": 0.5,
     "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：手肘外展划船中上背直接、背闊0",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -10177,14 +10212,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 36
   },
@@ -10249,11 +10284,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 47
   },
@@ -10284,12 +10320,12 @@
    "muscle_weights": {
     "lats": 1.0,
     "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：手肘貼身/向髖划船背闊直接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 43
   },
@@ -10312,18 +10348,19 @@
    "resistance_profile": "ascending",
    "resistance_confidence": "high",
    "delt_head": "mid",
-   "movement_pattern": "水平划船(手肘貼身)",
+   "movement_pattern": "直立划船",
    "load_source": "自由重量",
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
     "side_delt": 1.0,
     "front_delt": 0.5,
-    "upper_back": 0.5
+    "upper_traps": 0.5,
+    "mid_upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29 Ma修正：中三角直接、前三角間接、後三角0",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 45
   },
@@ -10346,18 +10383,19 @@
    "resistance_profile": "ascending",
    "resistance_confidence": "high",
    "delt_head": "mid",
-   "movement_pattern": "水平划船(手肘貼身)",
+   "movement_pattern": "直立划船",
    "load_source": "徒手",
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
     "side_delt": 1.0,
     "front_delt": 0.5,
-    "upper_back": 0.5
+    "upper_traps": 0.5,
+    "mid_upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29 Ma修正：中三角直接、前三角間接、後三角0",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 30
   },
@@ -10380,18 +10418,19 @@
    "resistance_profile": "ascending",
    "resistance_confidence": "high",
    "delt_head": "mid",
-   "movement_pattern": "水平划船(手肘貼身)",
+   "movement_pattern": "直立划船",
    "load_source": "自由重量",
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
     "side_delt": 1.0,
     "front_delt": 0.5,
-    "upper_back": 0.5
+    "upper_traps": 0.5,
+    "mid_upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29 Ma修正：中三角直接、前三角間接、後三角0",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 44
   },
@@ -10419,11 +10458,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 47
   },
@@ -10675,11 +10715,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 96
   },
@@ -10707,11 +10748,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 47
   },
@@ -11018,12 +11060,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -11256,14 +11297,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 41
   },
@@ -11291,14 +11332,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 36
   },
@@ -11476,14 +11517,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 34
   },
@@ -11572,11 +11613,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 34
   },
@@ -11630,12 +11672,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -11663,14 +11704,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -12157,12 +12198,13 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "upper_back": 1.0,
-    "forearms": 0.5
+    "forearms": 0.5,
+    "upper_traps": 1.0,
+    "back": 0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：聳肩只計上斜方分區，不計背總量",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -12396,14 +12438,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -12461,14 +12503,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -12557,11 +12599,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 39
   },
@@ -12676,14 +12719,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -12831,12 +12874,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -13391,12 +13433,13 @@
    "hardest_at": "setup",
    "hardest_at_default": "shortened",
    "muscle_weights": {
-    "upper_back": 1.0,
-    "forearms": 0.5
+    "forearms": 0.5,
+    "upper_traps": 1.0,
+    "back": 0
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：聳肩只計上斜方分區，不計背總量",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 25
   },
@@ -13773,14 +13816,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 20
   },
@@ -13808,14 +13851,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 20
   },
@@ -14229,11 +14272,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 34
   },
@@ -15341,12 +15385,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "rear_delt": 1.0,
-    "upper_back": 0.5
+    "back": 0.5,
+    "mid_upper_back": 0.5,
+    "upper_traps": 0.5,
+    "rear_delt": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29 Claude+撻撻核對：後三角主動，中上背/上斜方協同",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 28
   },
@@ -15524,12 +15570,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -15619,12 +15664,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 38
   },
@@ -15947,9 +15991,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 30
   },
@@ -16042,14 +16086,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 36
   },
@@ -16349,9 +16393,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 20
   },
@@ -17522,14 +17566,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -17679,12 +17723,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 14
   },
@@ -17812,9 +17855,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 12
   },
@@ -17875,9 +17918,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 12
   },
@@ -17992,12 +18035,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 20
   },
@@ -18025,14 +18067,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -18460,12 +18502,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -18589,9 +18630,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 20
   },
@@ -18618,12 +18659,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -18741,12 +18781,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 20
   },
@@ -18803,14 +18842,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -18838,14 +18877,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -19038,14 +19077,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 28
   },
@@ -19166,11 +19205,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 39
   },
@@ -19366,14 +19406,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -19638,12 +19678,13 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "upper_back": 1.0,
-    "forearms": 0.5
+    "forearms": 0.5,
+    "upper_traps": 1.0,
+    "back": 0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：聳肩只計上斜方分區，不計背總量",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -19677,9 +19718,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 22
   },
@@ -19712,11 +19753,14 @@
     "hamstrings": 1.0,
     "glutes": 1.0,
     "adductors": 0.5,
-    "lower_back": 0.5
+    "lower_back": 0.5,
+    "back": 0.5,
+    "upper_back": 0.5,
+    "upper_traps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：硬舉背部間接，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 16
   },
@@ -19779,9 +19823,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 22
   },
@@ -19809,14 +19853,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 12
   },
@@ -20030,12 +20074,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -20213,11 +20256,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -20366,14 +20410,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 35
   },
@@ -20601,12 +20645,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "quads": 1.0,
-    "glutes": 1.0,
+    "glutes": 0.5,
     "adductors": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：腿推臀部預設間接，避免無深度資料高估",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 34
   },
@@ -21094,14 +21138,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -21395,11 +21439,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 39
   },
@@ -21428,11 +21473,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 39
   },
@@ -21578,11 +21624,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 26
   },
@@ -21749,14 +21796,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 30
   },
@@ -21813,14 +21860,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 20
   },
@@ -22035,14 +22082,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 36
   },
@@ -22069,12 +22116,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 20
   },
@@ -22713,14 +22759,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 14
   },
@@ -22783,11 +22829,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -23393,11 +23440,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -23425,14 +23473,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -23460,14 +23508,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -23677,14 +23725,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -23775,11 +23823,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 34
   },
@@ -23978,14 +24027,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -24047,14 +24096,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -24142,14 +24191,14 @@
    "hardest_at": "machine",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "器械凸輪/槓桿未知,需行李秤實測",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "低",
-   "review_status": "待器械實測",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 5
   },
@@ -24177,14 +24226,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "彈力帶拉長阻力上升,重新計算",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -24405,14 +24454,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -24532,14 +24581,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -24567,14 +24616,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "彈力帶拉長阻力上升,重新計算",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 28
   },
@@ -24601,12 +24650,13 @@
    "hardest_at": "setup",
    "hardest_at_default": "shortened",
    "muscle_weights": {
-    "upper_back": 1.0,
-    "forearms": 0.5
+    "forearms": 0.5,
+    "upper_traps": 1.0,
+    "back": 0
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：聳肩只計上斜方分區，不計背總量",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 25
   },
@@ -24662,12 +24712,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -24759,9 +24808,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 30
   },
@@ -24963,14 +25012,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 36
   },
@@ -25760,12 +25809,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -25912,14 +25960,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 30
   },
@@ -25947,14 +25995,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 35
   },
@@ -26015,12 +26063,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 5
   },
@@ -26086,11 +26133,14 @@
     "hamstrings": 1.0,
     "glutes": 1.0,
     "adductors": 0.5,
-    "lower_back": 0.5
+    "lower_back": 0.5,
+    "back": 0.5,
+    "upper_back": 0.5,
+    "upper_traps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：硬舉背部間接，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 24
   },
@@ -26151,12 +26201,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 32
   },
@@ -26217,9 +26266,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 20
   },
@@ -26361,14 +26410,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -26523,11 +26572,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 26
   },
@@ -26588,12 +26638,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -26762,11 +26811,14 @@
     "hamstrings": 1.0,
     "glutes": 1.0,
     "adductors": 0.5,
-    "lower_back": 0.5
+    "lower_back": 0.5,
+    "back": 0.5,
+    "upper_back": 0.5,
+    "upper_traps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：硬舉背部間接，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 30
   },
@@ -27304,9 +27356,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 20
   },
@@ -27340,9 +27392,9 @@
     "adductors": 0.5,
     "lower_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：RDL/髖鉸鏈不計背總量，下背只記錄",
    "classification_confidence": "高",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 30
   },
@@ -27712,12 +27764,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -28188,11 +28239,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 34
   },
@@ -28219,12 +28271,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -28254,14 +28305,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 38
   },
@@ -28289,14 +28340,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -28727,12 +28778,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "rear_delt": 1.0,
-    "upper_back": 0.5
+    "back": 0.5,
+    "mid_upper_back": 0.5,
+    "upper_traps": 0.5,
+    "rear_delt": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29 Claude+撻撻核對：後三角主動，中上背/上斜方協同",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -28881,11 +28934,12 @@
    "hardest_at_default": null,
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "lengthened",
    "popularity": 34
   },
@@ -28948,11 +29002,12 @@
    "hardest_at_default": "stretched",
    "muscle_weights": {
     "lats": 1.0,
-    "biceps": 0.5
+    "biceps": 0.5,
+    "upper_back": 0.5
    },
-   "classification_basis": "滑輪預設擺位計算,擺位可翻轉",
+   "classification_basis": "2026-12-29：垂直拉背闊直接、中上背及二頭間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 39
   },
@@ -28979,12 +29034,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -29170,12 +29224,11 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "glutes": 1.0,
-    "hamstrings": 0.5
+    "glutes": 1.0
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：臀推/橋式不計膕繩肌",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "overall",
    "popularity": 20
   },
@@ -29749,14 +29802,14 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "lats": 0.5,
+    "upper_back": 1.0,
+    "rear_delt": 0.5,
+    "biceps": 0.5
    },
-   "classification_basis": "模板+負荷規則",
+   "classification_basis": "2026-12-29：一般划船中上背直接、背闊間接",
    "classification_confidence": "中",
-   "review_status": "模板套用",
+   "review_status": "2026-12-29分類同步",
    "muscle_length": "shortened",
    "popularity": 20
   },
@@ -29994,7 +30047,8 @@
    "popularity": 45,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "shortened"
   },
   {
    "id": "custom-level-cable-press",
@@ -30021,7 +30075,8 @@
    "popularity": 50,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   },
   {
    "id": "custom-far-side-cable-fly",
@@ -30046,7 +30101,8 @@
    "popularity": 35,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   },
   {
    "id": "custom-close-stance-cable-press",
@@ -30073,7 +30129,8 @@
    "popularity": 50,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   },
   {
    "id": "custom-kelso-shrug",
@@ -30098,7 +30155,8 @@
    "popularity": 35,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   },
   {
    "id": "custom-side-lying-rear-delt",
@@ -30123,7 +30181,8 @@
    "popularity": 30,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "lengthened"
   },
   {
    "id": "custom-cross-body-rear-delt-fly",
@@ -30148,7 +30207,8 @@
    "popularity": 35,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "lengthened"
   },
   {
    "id": "custom-offset-rear-delt-fly",
@@ -30173,7 +30233,8 @@
    "popularity": 25,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   },
   {
    "id": "custom-overhead-front-raise",
@@ -30198,7 +30259,8 @@
    "popularity": 40,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   },
   {
    "id": "custom-incline-side-lying-lateral",
@@ -30224,7 +30286,8 @@
    "popularity": 35,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   },
   {
    "id": "custom-low-pulley-lateral-middle",
@@ -30249,7 +30312,8 @@
    "popularity": 55,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   },
   {
    "id": "custom-incline-prone-leg-curl",
@@ -30275,7 +30339,8 @@
    "popularity": 25,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   },
   {
    "id": "custom-45-back-extension-glutes",
@@ -30301,7 +30366,8 @@
    "popularity": 60,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   },
   {
    "id": "custom-standing-cable-hip-adduction",
@@ -30326,7 +30392,8 @@
    "popularity": 40,
    "classification_basis": "Claude補空位力學",
    "classification_confidence": "中",
-   "review_status": "補空位"
+   "review_status": "補空位",
+   "lengthened_tension": "mid"
   }
  ]
 }
