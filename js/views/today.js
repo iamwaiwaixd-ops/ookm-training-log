@@ -1004,7 +1004,11 @@ export function createTodayView(app) {
         nameZh: ex.nameZh,
         primaryMuscles: [...(ex.primaryMuscles || [])],
         secondaryMuscles: [...(ex.secondaryMuscles || [])],
-        equipment: [...(ex.equipment || [])]
+        equipment: [...(ex.equipment || [])],
+        delt_head: ex.delt_head || null,
+        muscle_weights: { ...(ex.muscle_weights || {}) },
+        muscle_length: ex.muscle_length || null,
+        hardest_at: ex.hardest_at || null
       },
       sets: [initialSet]
     };

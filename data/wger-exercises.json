@@ -10299,11 +10299,10 @@
    "nameEn": "Upright Row w/ Dumbbells",
    "nameZh": "啞鈴直立划船",
    "primaryMuscles": [
-    "back"
+    "shoulders"
    ],
    "secondaryMuscles": [
-    "biceps",
-    "shoulders"
+    "back"
    ],
    "equipment": [
     "Dumbbell"
@@ -10318,10 +10317,9 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "side_delt": 1.0,
+    "front_delt": 0.5,
+    "upper_back": 0.5
    },
    "classification_basis": "模板+負荷規則",
    "classification_confidence": "中",
@@ -10335,11 +10333,10 @@
    "nameEn": "Upright Row, on Multi Press",
    "nameZh": "史密夫直立划船",
    "primaryMuscles": [
-    "back"
+    "shoulders"
    ],
    "secondaryMuscles": [
-    "biceps",
-    "shoulders"
+    "back"
    ],
    "equipment": [
     "none (bodyweight exercise)"
@@ -10354,10 +10351,9 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "side_delt": 1.0,
+    "front_delt": 0.5,
+    "upper_back": 0.5
    },
    "classification_basis": "模板+負荷規則",
    "classification_confidence": "中",
@@ -10371,11 +10367,10 @@
    "nameEn": "Upright Row, SZ-bar",
    "nameZh": "曲桿直立划船",
    "primaryMuscles": [
-    "back"
+    "shoulders"
    ],
    "secondaryMuscles": [
-    "biceps",
-    "shoulders"
+    "back"
    ],
    "equipment": [
     "SZ-Bar"
@@ -10390,10 +10385,9 @@
    "hardest_at": "shortened",
    "hardest_at_default": null,
    "muscle_weights": {
-    "lats": 1.0,
-    "upper_back": 0.5,
-    "biceps": 0.5,
-    "rear_delt": 0.5
+    "side_delt": 1.0,
+    "front_delt": 0.5,
+    "upper_back": 0.5
    },
    "classification_basis": "模板+負荷規則",
    "classification_confidence": "中",

@@ -76,6 +76,30 @@ export function getMuscleGroupWeights(ex) {
   return out;
 }
 
+// Shoulder stimulus credits are split by delt head. A credit of 1.0 is
+// direct work for that head; 0.5 is indirect work from a compound movement.
+// Credits are an accounting convention, not literal performed sets, and
+// must not be summed across delt heads or muscle groups.
+export function getDeltCreditWeights(ex) {
+  if (!ex || ex.hardest_at === 'none') return {};
+  const out = {};
+  const detailed = ex.muscle_weights || {};
+  const map = { front_delt: 'front_delt', side_delt: 'side_delt', rear_delt: 'rear_delt' };
+  for (const [key, creditKey] of Object.entries(map)) {
+    const weight = Number(detailed[key]) || 0;
+    if (weight > 0) out[creditKey] = Math.max(out[creditKey] || 0, weight);
+  }
+  if (Object.keys(out).length) return out;
+
+  const headKey = { front: 'front_delt', mid: 'side_delt', rear: 'rear_delt' }[ex.delt_head];
+  if ((ex.primaryMuscles || []).includes('shoulders')) {
+    out[headKey || 'delt_unclassified'] = 1;
+  } else if ((ex.secondaryMuscles || []).includes('shoulders')) {
+    out[headKey || 'delt_unclassified'] = 0.5;
+  }
+  return out;
+}
+
 export const MUSCLE_MAP = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m.key, m]));
 
 const EQUIP_EN_MAP = {
@@ -291,6 +315,10 @@ class ExerciseLibrary {
         primaryMuscles: primary,
         secondaryMuscles: secondary,
         equipment: dedupeArray(snapshot.equipment),
+        delt_head: DELT_HEAD_MAP[snapshot.delt_head] ? snapshot.delt_head : null,
+        muscle_weights: snapshot.muscle_weights && typeof snapshot.muscle_weights === 'object' ? { ...snapshot.muscle_weights } : {},
+        muscle_length: snapshot.muscle_length || null,
+        hardest_at: snapshot.hardest_at || null,
         source: 'snapshot'
       };
     }

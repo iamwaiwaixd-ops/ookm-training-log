@@ -8,10 +8,11 @@
  */
 
 import { getTodayDateStr } from '../db.js';
-import { MUSCLE_GROUPS, getMuscleLabel, getExerciseDisplayName } from '../exercises.js';
+import { getMuscleLabel, getExerciseDisplayName } from '../exercises.js';
 import {
   RECOMMENDED_MIN_SETS,
   RECOMMENDED_MAX_SETS,
+  ANALYTICS_MUSCLE_GROUPS,
   getWeekStartStr,
   shiftWeek,
   calcWeeklyAnalytics,
@@ -58,19 +59,27 @@ export function createAnalyticsView(app) {
 
     const muscleRowsHtml = weekly.perMuscle.map((m) => {
       const pct = Math.min(100, Math.round((m.effectiveSets / scaleMax) * 100));
+      const targetBand = m.recommendedMin !== null
+        ? `<div class="target-zone-band" style="left:${(m.recommendedMin / scaleMax) * 100}%; width:${((m.recommendedMax - m.recommendedMin) / scaleMax) * 100}%"></div>`
+        : '';
+      const unit = m.isDeltCredit ? t('stimulusCredits') : t('setsUnit');
+      const directLine = m.isDeltCredit
+        ? `<div class="muscle-length-line">${escapeHtml(t('directSets'))} ${m.directSets} · ${escapeHtml(t('indirectSets'))} ${m.indirectSets}</div>`
+        : '';
       return `
         <div class="muscle-vol-row">
           <div class="muscle-vol-head">
             <span class="muscle-vol-name">${escapeHtml(m.label)}</span>
             <div class="muscle-vol-right">
-              <span class="muscle-vol-sets"><strong>${m.effectiveSets}</strong> ${escapeHtml(t('setsUnit'))}</span>
+              <span class="muscle-vol-sets"><strong>${m.effectiveSets}</strong> ${escapeHtml(unit)}</span>
               <span class="vol-status-badge vol-${m.status}">${escapeHtml(m.statusLabel)}</span>
             </div>
           </div>
           <div class="muscle-bar-track">
-            <div class="target-zone-band" style="left:${(RECOMMENDED_MIN_SETS / scaleMax) * 100}%; width:${((RECOMMENDED_MAX_SETS - RECOMMENDED_MIN_SETS) / scaleMax) * 100}%"></div>
+            ${targetBand}
             <div class="muscle-bar-fill vol-fill-${m.status}" style="width:${pct}%"></div>
           </div>
+          ${directLine}
           ${(m.lengthenedSets||m.shortenedSets||m.overallSets) ? `<div class="muscle-length-line">拉長 ${m.lengthenedSets} · 整體 ${m.overallSets} · 縮短 ${m.shortenedSets}${m.lengthRatio!==null ? ` · 拉長:縮短 ${m.lengthRatio}:1` : ''}</div>` : ''}
         </div>
       `;
@@ -134,7 +143,8 @@ export function createAnalyticsView(app) {
 
   function renderMuscleTrendSection(workouts) {
     const trendData = calcMuscleWeeklyTrend(workouts, selectedTrendMuscle, activeWeekStart, trendWeeks);
-    const muscleName = getMuscleLabel(selectedTrendMuscle);
+    const trendGroup = ANALYTICS_MUSCLE_GROUPS.find((m) => m.key === selectedTrendMuscle);
+    const muscleName = trendGroup?.labelKey ? t(trendGroup.labelKey) : getMuscleLabel(selectedTrendMuscle);
 
     return `
       <div class="card analytics-card">
@@ -148,9 +158,9 @@ export function createAnalyticsView(app) {
         <p class="setting-desc block-desc">${escapeHtml(t('muscleTrendSubtitle'))}</p>
 
         <div class="muscle-chips-wrap trend-muscle-chips">
-          ${MUSCLE_GROUPS.map((m) => `
+          ${ANALYTICS_MUSCLE_GROUPS.filter((m) => m.key !== 'delt_unclassified').map((m) => `
             <button type="button" class="chip ${m.key === selectedTrendMuscle ? 'active' : ''}" data-trend-muscle="${m.key}">
-              ${escapeHtml(getMuscleLabel(m.key))}
+              ${escapeHtml(m.labelKey ? t(m.labelKey) : getMuscleLabel(m.key))}
             </button>
           `).join('')}
         </div>
@@ -165,7 +175,7 @@ export function createAnalyticsView(app) {
           <span class="legend-item"><i class="legend-dot dot-green"></i>${escapeHtml(t('targetBandLegend'))}</span>
         </div>
 
-        ${renderMuscleVolumeTrendChart(trendData.series, activeWeekStart)}
+        ${renderMuscleVolumeTrendChart(trendData.series, activeWeekStart, trendData.recommendedMin, trendData.recommendedMax)}
       </div>
     `;
   }

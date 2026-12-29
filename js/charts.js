@@ -62,7 +62,7 @@ export function renderTonnageBarChart(series, activeWeekStart) {
  * Render per-muscle weekly effective sets (RIR 0-3) trend chart (8 or 12 weeks)
  * with shaded 12-20 sets recommended target band.
  */
-export function renderMuscleVolumeTrendChart(series, activeWeekStart) {
+export function renderMuscleVolumeTrendChart(series, activeWeekStart, targetMin = RECOMMENDED_MIN_SETS, targetMax = RECOMMENDED_MAX_SETS) {
   if (!series || !series.length) {
     return `<div class="chart-empty">${escapeHtml(t('chartEmpty'))}</div>`;
   }
@@ -77,7 +77,7 @@ export function renderMuscleVolumeTrendChart(series, activeWeekStart) {
   const chartH = H - padT - padB;
 
   const peak = Math.max(...series.map((p) => p.effectiveSets), 0);
-  const maxY = Math.max(24, Math.ceil((peak + 2) / 4) * 4);
+  const maxY = Math.max(targetMax + 4, Math.ceil((peak + 2) / 4) * 4);
 
   const getX = (idx) => {
     if (series.length === 1) return padL + chartW / 2;
@@ -85,19 +85,19 @@ export function renderMuscleVolumeTrendChart(series, activeWeekStart) {
   };
   const getY = (val) => padT + chartH - (val / maxY) * chartH;
 
-  // Target band (12 - 20 sets)
-  const yTop20 = getY(RECOMMENDED_MAX_SETS);
-  const yBot12 = getY(RECOMMENDED_MIN_SETS);
+  // Target band for the selected muscle / delt head
+  const yTop20 = getY(targetMax);
+  const yBot12 = getY(targetMin);
   const bandH = Math.max(1, yBot12 - yTop20);
 
   // Reference Y ticks
-  const yTicks = [0, RECOMMENDED_MIN_SETS, RECOMMENDED_MAX_SETS];
-  if (maxY > RECOMMENDED_MAX_SETS) yTicks.push(maxY);
+  const yTicks = [0, targetMin, targetMax];
+  if (maxY > targetMax) yTicks.push(maxY);
 
   let gridSvg = '';
   for (const tk of yTicks) {
     const y = getY(tk);
-    const isBandEdge = tk === RECOMMENDED_MIN_SETS || tk === RECOMMENDED_MAX_SETS;
+    const isBandEdge = tk === targetMin || tk === targetMax;
     gridSvg += `
       <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}"
         stroke="${isBandEdge ? 'rgba(74, 222, 128, 0.55)' : '#24242C'}"

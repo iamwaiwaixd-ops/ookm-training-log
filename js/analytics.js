@@ -8,11 +8,23 @@
  * - Monthly calendar mapping
  */
 
-import { MUSCLE_GROUPS, exerciseLibrary, getExerciseDisplayName, getMuscleLabel, getMuscleGroupWeights } from './exercises.js';
+import { MUSCLE_GROUPS, exerciseLibrary, getExerciseDisplayName, getMuscleLabel, getMuscleGroupWeights, getDeltCreditWeights } from './exercises.js';
 import { t } from './i18n.js';
 
 export const RECOMMENDED_MIN_SETS = 12;
 export const RECOMMENDED_MAX_SETS = 20;
+
+// Shoulder volume is reported as stimulus credits by delt head, never as
+// one combined shoulder total. Direct credit = 1.0; indirect credit = 0.5.
+export const DELT_CREDIT_GROUPS = [
+  { key: 'front_delt', labelKey: 'deltFront', min: 6, max: 10 },
+  { key: 'side_delt', labelKey: 'deltMid', min: 8, max: 14 },
+  { key: 'rear_delt', labelKey: 'deltRear', min: 6, max: 12 },
+  { key: 'delt_unclassified', labelKey: 'deltUnclassified', min: null, max: null }
+];
+export const ANALYTICS_MUSCLE_GROUPS = MUSCLE_GROUPS.flatMap((m) =>
+  m.key === 'shoulders' ? DELT_CREDIT_GROUPS : [{ ...m, min: RECOMMENDED_MIN_SETS, max: RECOMMENDED_MAX_SETS }]
+);
 
 /**
  * Epley 1RM formula: weight * (1 + reps / 30)
@@ -127,9 +139,11 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
   const weekEndStr = getWeekEndStr(weekStartStr);
   const inWeek = workouts.filter((w) => w.date >= weekStartStr && w.date <= weekEndStr);
 
-  const muscleEffectiveSets = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m.key, 0]));
-  const muscleCompletedSets = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m.key, 0]));
-  const muscleLengthSets = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m.key, { lengthened: 0, overall: 0, shortened: 0 }]));
+  const muscleEffectiveSets = Object.fromEntries(ANALYTICS_MUSCLE_GROUPS.map((m) => [m.key, 0]));
+  const muscleCompletedSets = Object.fromEntries(ANALYTICS_MUSCLE_GROUPS.map((m) => [m.key, 0]));
+  const muscleDirectSets = Object.fromEntries(ANALYTICS_MUSCLE_GROUPS.map((m) => [m.key, 0]));
+  const muscleIndirectSets = Object.fromEntries(ANALYTICS_MUSCLE_GROUPS.map((m) => [m.key, 0]));
+  const muscleLengthSets = Object.fromEntries(ANALYTICS_MUSCLE_GROUPS.map((m) => [m.key, { lengthened: 0, overall: 0, shortened: 0 }]));
   let totalEffectiveSets = 0;
   let totalCompletedSets = 0;
   let totalTonnage = 0;
@@ -138,6 +152,8 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
     for (const entry of w.entries || []) {
       const ex = resolveEntryExercise(entry);
       const groupWeights = getMuscleGroupWeights(ex);
+      delete groupWeights.shoulders;
+      const creditWeights = { ...groupWeights, ...getDeltCreditWeights(ex) };
 
       const sets = entry.sets || [];
       for (let i = 0; i < sets.length; i++) {
@@ -154,44 +170,58 @@ export function calcWeeklyAnalytics(workouts, weekStartStr) {
         const effective = isEffectiveSet(s, sets[i - 1]);
         if (effective) totalEffectiveSets++;
 
-        for (const [m, weight] of Object.entries(groupWeights)) {
-          if (muscleCompletedSets[m] !== undefined) {
-            if (!dropExt) muscleCompletedSets[m] += weight;
-            if (effective) muscleEffectiveSets[m] += weight;
-            if (effective && ex && muscleLengthSets[m][ex.muscle_length] !== undefined) muscleLengthSets[m][ex.muscle_length] += weight;
+        for (const [m, weight] of Object.entries(creditWeights)) {
+          if (muscleCompletedSets[m] === undefined) continue;
+          if (!dropExt) muscleCompletedSets[m] += weight;
+          if (!effective) continue;
+          muscleEffectiveSets[m] += weight;
+          if (weight >= 1) muscleDirectSets[m] += weight;
+          else muscleIndirectSets[m] += weight;
+          if (ex && muscleLengthSets[m][ex.muscle_length] !== undefined) {
+            muscleLengthSets[m][ex.muscle_length] += weight;
           }
         }
       }
     }
   }
 
-  const perMuscle = MUSCLE_GROUPS.map((m) => {
-    const sets = muscleEffectiveSets[m.key];
-    let status = 'none';
-    let statusLabel = t('statusNone');
-    if (sets > 0 && sets < RECOMMENDED_MIN_SETS) {
-      status = 'low';
-      statusLabel = t('statusLow');
-    } else if (sets >= RECOMMENDED_MIN_SETS && sets <= RECOMMENDED_MAX_SETS) {
-      status = 'optimal';
-      statusLabel = t('statusOptimal');
-    } else if (sets > RECOMMENDED_MAX_SETS) {
-      status = 'high';
-      statusLabel = t('statusHigh');
-    }
-    return {
-      key: m.key,
-      label: getMuscleLabel(m.key),
-      effectiveSets: Math.round(sets * 10) / 10,
-      completedSets: Math.round(muscleCompletedSets[m.key] * 10) / 10,
-      status,
-      statusLabel,
-      lengthenedSets: Math.round(muscleLengthSets[m.key].lengthened * 10) / 10,
-      overallSets: Math.round(muscleLengthSets[m.key].overall * 10) / 10,
-      shortenedSets: Math.round(muscleLengthSets[m.key].shortened * 10) / 10,
-      lengthRatio: muscleLengthSets[m.key].shortened > 0 ? Math.round((muscleLengthSets[m.key].lengthened / muscleLengthSets[m.key].shortened) * 10) / 10 : null
-    };
-  });
+  const perMuscle = ANALYTICS_MUSCLE_GROUPS
+    .filter((m) => m.key !== 'delt_unclassified' || muscleEffectiveSets[m.key] > 0)
+    .map((m) => {
+      const sets = muscleEffectiveSets[m.key];
+      let status = 'none';
+      let statusLabel = t('statusNone');
+      if (m.min !== null && sets > 0 && sets < m.min) {
+        status = 'low';
+        statusLabel = t('statusLowRange', m.min);
+      } else if (m.min !== null && sets >= m.min && sets <= m.max) {
+        status = 'optimal';
+        statusLabel = t('statusOptimalRange', m.min, m.max);
+      } else if (m.max !== null && sets > m.max) {
+        status = 'high';
+        statusLabel = t('statusHighRange', m.max);
+      } else if (sets > 0) {
+        status = 'optimal';
+        statusLabel = t('statusUnclassified');
+      }
+      return {
+        key: m.key,
+        label: m.labelKey ? t(m.labelKey) : getMuscleLabel(m.key),
+        effectiveSets: Math.round(sets * 10) / 10,
+        completedSets: Math.round(muscleCompletedSets[m.key] * 10) / 10,
+        directSets: Math.round(muscleDirectSets[m.key] * 10) / 10,
+        indirectSets: Math.round(muscleIndirectSets[m.key] * 10) / 10,
+        recommendedMin: m.min,
+        recommendedMax: m.max,
+        isDeltCredit: DELT_CREDIT_GROUPS.some((d) => d.key === m.key),
+        status,
+        statusLabel,
+        lengthenedSets: Math.round(muscleLengthSets[m.key].lengthened * 10) / 10,
+        overallSets: Math.round(muscleLengthSets[m.key].overall * 10) / 10,
+        shortenedSets: Math.round(muscleLengthSets[m.key].shortened * 10) / 10,
+        lengthRatio: muscleLengthSets[m.key].shortened > 0 ? Math.round((muscleLengthSets[m.key].lengthened / muscleLengthSets[m.key].shortened) * 10) / 10 : null
+      };
+    });
 
   return {
     weekStartStr,
@@ -237,7 +267,7 @@ export function calcMuscleWeeklyTrend(workouts, muscleKey, anchorWeekStart, week
     const sets = row ? row.effectiveSets : 0;
     const status = row ? row.status : 'none';
     sum += sets;
-    if (sets >= RECOMMENDED_MIN_SETS && sets <= RECOMMENDED_MAX_SETS) {
+    if (row && row.recommendedMin !== null && sets >= row.recommendedMin && sets <= row.recommendedMax) {
       inRangeCount++;
     }
     series.push({
@@ -250,6 +280,8 @@ export function calcMuscleWeeklyTrend(workouts, muscleKey, anchorWeekStart, week
 
   return {
     muscleKey,
+    recommendedMin: ANALYTICS_MUSCLE_GROUPS.find((m) => m.key === muscleKey)?.min ?? RECOMMENDED_MIN_SETS,
+    recommendedMax: ANALYTICS_MUSCLE_GROUPS.find((m) => m.key === muscleKey)?.max ?? RECOMMENDED_MAX_SETS,
     weeksCount,
     series,
     avgSets: Math.round((sum / Math.max(1, weeksCount)) * 10) / 10,
