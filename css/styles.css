@@ -796,6 +796,16 @@ a {
   color: var(--text-dim);
   margin-top: 1px;
 }
+.tonnage-compare {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tonnage-compare.is-up { color: #22c55e; }
+.tonnage-compare.is-down { color: #ef4444; }
 
 .sub-block {
   margin-top: 16px;

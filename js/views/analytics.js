@@ -17,6 +17,7 @@ import {
   shiftWeek,
   calcWeeklyAnalytics,
   calcWeeklyTonnageTrend,
+  calcMonthlyTonnageComparison,
   calcMuscleWeeklyTrend,
   getLoggedExercises,
   calcExerciseProgression,
@@ -57,6 +58,11 @@ export function createAnalyticsView(app) {
 
   function renderWeeklySection(workouts) {
     const weekly = calcWeeklyAnalytics(workouts, activeWeekStart);
+    const monthCompare = calcMonthlyTonnageComparison(workouts, getTodayDateStr());
+    const mcUp = monthCompare.changeKg > 0, mcDown = monthCompare.changeKg < 0;
+    const mcArrow = mcUp ? '▲' : mcDown ? '▼' : '—';
+    const mcPct = monthCompare.changePct === null ? '—' : `${monthCompare.changePct > 0 ? '+' : ''}${monthCompare.changePct}%`;
+    const mcChange = `${monthCompare.changeKg > 0 ? '+' : ''}${formatNumber(monthCompare.changeKg)}`;
     const trend = calcWeeklyTonnageTrend(workouts, activeWeekStart, 8);
     const tonnes = (weekly.totalTonnage / 1000).toFixed(2);
     const scaleMax = 24;
@@ -138,6 +144,8 @@ export function createAnalyticsView(app) {
             <div class="kpi-sub">${escapeHtml(t('sessionsThisWeek'))}</div>
           </div>
         </div>
+
+        <div class="tonnage-compare ${mcUp ? 'is-up' : mcDown ? 'is-down' : ''}">${escapeHtml(t('monthlyTonnageCompare', formatNumber(monthCompare.currentKg), formatNumber(monthCompare.previousKg), mcArrow, mcChange, mcPct))}</div>
 
         <div class="sub-block">
           <div class="sub-block-head">

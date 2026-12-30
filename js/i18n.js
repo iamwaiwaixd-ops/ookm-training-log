@@ -171,6 +171,7 @@ const STRINGS = {
     statusUnclassified: '未分束',
     recentTonnageTitle: '近 8 週總噸位趨勢',
     tonnageFormulaHint: '重量 × 次數總和',
+    monthlyTonnageCompare: (cur, prev, arrow, change, pct) => `本月總重量 ${cur} kg · 上月同期 ${prev} kg · ${arrow} ${change} kg (${pct})`,
 
     // Per-muscle volume trend chart (Requirement 5)
     muscleTrendTitle: '各肌肉訓練量趨勢',
@@ -498,6 +499,7 @@ const STRINGS = {
     statusUnclassified: 'Unclassified',
     recentTonnageTitle: '8-Week Tonnage Trend',
     tonnageFormulaHint: 'Sum of weight × reps',
+    monthlyTonnageCompare: (cur, prev, arrow, change, pct) => `This month ${cur} kg · same period last month ${prev} kg · ${arrow} ${change} kg (${pct})`,
 
     // Per-muscle volume trend chart (Requirement 5)
     muscleTrendTitle: 'Per-Muscle Volume Trend',

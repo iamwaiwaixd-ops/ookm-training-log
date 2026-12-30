@@ -152,6 +152,29 @@ export function calcWorkoutSummary(workout) {
   };
 }
 
+/** 本月至今 vs 上月同期總重量（kg），同網站學生報告同一計法：
+ * 完成組 weight×reps 總和；上月用相同已過日數，百分比升正跌負。 */
+export function calcMonthlyTonnageComparison(workouts, todayStr) {
+  const [y, m, d] = todayStr.split('-').map(Number);
+  const curFrom = `${y}-${String(m).padStart(2, '0')}-01`;
+  const prevDate = new Date(y, m - 2, 1);
+  const py = prevDate.getFullYear(), pm = prevDate.getMonth() + 1;
+  const prevLastDay = new Date(py, pm, 0).getDate();
+  const prevFrom = `${py}-${String(pm).padStart(2, '0')}-01`;
+  const prevTo = `${py}-${String(pm).padStart(2, '0')}-${String(Math.min(d, prevLastDay)).padStart(2, '0')}`;
+  const sum = (from, to) => Math.round(workouts
+    .filter((w) => w.date >= from && w.date <= to)
+    .reduce((s, w) => s + calcWorkoutSummary(w).tonnage, 0) * 10) / 10;
+  const currentKg = sum(curFrom, todayStr);
+  const previousKg = sum(prevFrom, prevTo);
+  const changeKg = Math.round((currentKg - previousKg) * 10) / 10;
+  return {
+    currentKg, previousKg, changeKg,
+    changePct: previousKg > 0 ? Math.round(changeKg / previousKg * 1000) / 10 : null,
+    previousFrom: prevFrom, previousTo: prevTo
+  };
+}
+
 export function calcWeeklyAnalytics(workouts, weekStartStr) {
   const weekEndStr = getWeekEndStr(weekStartStr);
   const inWeek = workouts.filter((w) => w.date >= weekStartStr && w.date <= weekEndStr);
